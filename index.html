@@ -23,16 +23,17 @@
             <canvas id="game-canvas" aria-label="Helicopter Rescue game area"></canvas>
             <div class="hud" aria-live="polite">
               <div class="hud-chip"><span class="hud-label">SURVIVORS</span><strong id="rescued-count">0 / 5</strong></div>
-              <div class="hud-chip health-chip"><span class="hud-label">HEALTH</span><strong id="health-count">3 / 3</strong></div>
-              <div class="hud-chip"><span class="hud-label">SCORE</span><strong id="score-count">0</strong></div>
-              <div class="hud-chip"><span class="hud-label">TIME</span><strong id="timer-count">05:00</strong></div>
+              <div id="health-chip" class="hud-chip health-chip"><span class="hud-label">HEALTH</span><strong id="health-count">3 / 3</strong></div>
+              <div id="score-chip" class="hud-chip score-chip"><span class="hud-label">SCORE</span><strong id="score-count">0</strong></div>
+              <div id="timer-chip" class="hud-chip timer-chip"><span class="hud-label">TIME</span><strong id="timer-count">05:00</strong></div>
               <button id="pause-button" class="icon-button" type="button" aria-label="Pause game">Ⅱ</button>
             </div>
             <div id="game-overlay" class="game-overlay">
               <div class="overlay-card">
-                <span class="eyebrow">LEVEL 1 · TRAINING MISSION</span>
+                <span id="overlay-eyebrow" class="eyebrow">LEVEL 1 · TRAINING MISSION</span>
                 <h1 id="overlay-title">Level 1: Rescue Training</h1>
                 <p id="overlay-message">Rescue survivors and land safely.</p>
+                <p id="final-score" class="final-score" hidden></p>
                 <button id="start-button" class="primary-button" type="button">START LEVEL 1 <span aria-hidden="true">↗</span></button>
                 <button id="secondary-button" class="secondary-button" type="button" hidden>REPLAY LEVEL 1</button>
                 <p class="overlay-hint">Fly with <kbd>WASD</kbd> or <kbd>↑ ↓ ← →</kbd> · Hold <kbd>SPACE</kbd> to rescue · Descend gently onto BASE</p>
@@ -52,9 +53,19 @@
           <p id="objective-detail" class="objective-detail">Extract all five hikers, then return to the marked BASE pad for a gentle touchdown.</p>
 
           <div class="mission-progress">
-            <div class="progress-heading"><span>RESCUE PROGRESS</span><strong id="progress-label">0%</strong></div>
+            <div class="progress-heading"><span>MISSION PROGRESS</span><strong id="progress-label">0%</strong></div>
             <div class="progress-track"><span id="progress-bar"></span></div>
             <p id="mission-status">5 hikers waiting for help</p>
+            <ul class="objective-list" aria-label="Mission objectives">
+              <li id="objective-rescue" class="mission-objective">
+                <span class="objective-mark" aria-hidden="true">✓</span>
+                <span class="objective-text"><strong>RESCUE SURVIVORS</strong><small id="objective-rescue-status">0 / 5 rescued</small></span>
+              </li>
+              <li id="objective-land" class="mission-objective">
+                <span class="objective-mark" aria-hidden="true">✓</span>
+                <span class="objective-text"><strong>LAND SAFELY AT BASE</strong><small id="objective-land-status">Return after all rescues</small></span>
+              </li>
+            </ul>
           </div>
 
           <div class="controls-card">

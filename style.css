@@ -34,11 +34,17 @@ button { font: inherit; }
 .game-frame { position: relative; overflow: hidden; aspect-ratio: 1.56; border: 1px solid rgba(176, 202, 220, .2); border-radius: 12px; background: linear-gradient(180deg, #4b9fd2, #c8e1d9 72%, #f5e2bd); box-shadow: 0 26px 75px rgba(0, 0, 0, .28); }
 #game-canvas { display: block; width: 100%; height: 100%; }
 .hud { position: absolute; z-index: 1; top: 17px; left: 17px; right: 17px; display: flex; flex-wrap: wrap; align-items: center; gap: 7px; pointer-events: none; }
-.hud-chip, .icon-button { height: 38px; border: 1px solid rgba(255,255,255,.21); background: rgba(15, 31, 44, .68); box-shadow: 0 4px 18px rgba(17,35,46,.13); backdrop-filter: blur(9px); }
+.hud-chip, .icon-button { height: 38px; border: 1px solid rgba(255,255,255,.21); background: rgba(15, 31, 44, .68); box-shadow: 0 4px 18px rgba(17,35,46,.13); backdrop-filter: blur(9px); transition: border-color .2s ease, box-shadow .2s ease, background .2s ease; }
 .hud-chip { display: flex; align-items: center; gap: 9px; padding: 0 12px; border-radius: 7px; }
 .hud-label { color: #c1d0d5; font-size: 9px; letter-spacing: .7px; }
 .hud-chip strong { color: #a4f0d0; font: 600 12px "Trebuchet MS", sans-serif; }
 .health-chip strong { color: #ff9a88; letter-spacing: 1px; }
+.hud-chip.is-warning { border-color: rgba(255, 128, 111, .84); box-shadow: 0 0 16px rgba(255, 98, 79, .28); animation: hud-alert 1.15s ease-in-out infinite; }
+.hud-chip.is-warning strong { color: #ffb0a1; }
+.timer-chip.is-critical { background: rgba(98, 33, 38, .82); }
+.score-chip.is-scoring { animation: score-hit .42s ease-out; }
+@keyframes hud-alert { 50% { box-shadow: 0 0 21px rgba(255, 98, 79, .55); } }
+@keyframes score-hit { 40% { transform: scale(1.07); background: rgba(41, 79, 69, .94); } }
 .icon-button { width: 38px; margin-left: auto; border-radius: 7px; color: white; font-size: 15px; pointer-events: auto; cursor: pointer; }
 .icon-button:hover { background: rgba(34, 57, 68, .9); }
 .game-overlay { position: absolute; inset: 0; display: grid; place-items: center; padding: 25px; background: rgba(13, 30, 42, .15); backdrop-filter: blur(1px); transition: opacity .2s ease; }
@@ -47,6 +53,7 @@ button { font: inherit; }
 .eyebrow { color: #90d9bd; font-size: 9px; font-weight: 500; letter-spacing: 1.5px; }
 .overlay-card h1 { margin: 14px 0 9px; color: #f5f8f6; font: 600 clamp(24px, 3vw, 36px) "Trebuchet MS", sans-serif; letter-spacing: -1.6px; }
 .overlay-card > p:not(.overlay-hint) { margin: 0 auto 22px; max-width: 300px; color: #c0ced0; font-size: 13px; line-height: 1.7; }
+.overlay-card > .final-score { margin: -9px auto 18px; color: #9ce8ca; font: 600 10px/1.6 Consolas, monospace; letter-spacing: .35px; }
 .primary-button { display: flex; align-items: center; justify-content: center; gap: 17px; width: 100%; min-height: 47px; border: 0; border-radius: 7px; background: #8de0c2; color: #16352f; font: 700 11px Consolas, monospace; letter-spacing: .9px; cursor: pointer; transition: background .15s, transform .15s; }
 .primary-button:hover { transform: translateY(-1px); background: #a7efd3; }
 .secondary-button { width: 100%; min-height: 40px; margin-top: 8px; border: 1px solid rgba(211,228,228,.22); border-radius: 7px; background: rgba(213,233,228,.06); color: #d6e2e4; font: 600 10px Consolas, monospace; letter-spacing: .8px; cursor: pointer; }
@@ -67,6 +74,14 @@ kbd { display: inline-grid; min-width: 19px; height: 20px; place-items: center; 
 .progress-track { height: 5px; margin: 11px 0 9px; overflow: hidden; border-radius: 8px; background: #263345; }
 .progress-track span { display: block; width: 0; height: 100%; border-radius: inherit; background: #8de0c2; transition: width .25s ease; }
 #mission-status { margin: 0; color: #77869a; font-size: 9px; }
+.objective-list { display: grid; gap: 8px; margin: 15px 0 0; padding: 12px 0 0; border-top: 1px solid rgba(192,212,233,.1); list-style: none; }
+.mission-objective { display: flex; align-items: center; gap: 9px; color: #8b9aaa; transition: color .2s ease; }
+.objective-mark { display: grid; flex: 0 0 20px; width: 20px; height: 20px; place-items: center; border: 1px solid rgba(192,212,233,.25); border-radius: 50%; color: transparent; font-size: 11px; transition: color .2s ease, background .2s ease, border-color .2s ease; }
+.mission-objective.is-complete { color: #d6e5df; }
+.mission-objective.is-complete .objective-mark { border-color: #8de0c2; background: #8de0c2; color: #183b35; }
+.objective-text { display: grid; gap: 2px; }
+.objective-text strong { font: 600 8px Consolas, monospace; letter-spacing: .55px; }
+.objective-text small { color: #7e8da0; font: 9px "Segoe UI", Arial, sans-serif; }
 .controls-card { padding: 17px 14px 12px; border: 1px solid rgba(192,212,233,.13); border-radius: 8px; background: rgba(25, 39, 57, .68); }
 .controls-card > .eyebrow { display: block; margin: 0 0 12px 1px; font-size: 8px; }
 .control-row { display: flex; align-items: center; justify-content: space-between; gap: 7px; min-height: 31px; color: #a8b3c1; font-size: 10px; }

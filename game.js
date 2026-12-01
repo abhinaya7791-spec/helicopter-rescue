@@ -6,6 +6,7 @@
   const overlay = document.querySelector("#game-overlay");
   const overlayTitle = document.querySelector("#overlay-title");
   const overlayMessage = document.querySelector("#overlay-message");
+  const overlayEyebrow = document.querySelector("#overlay-eyebrow");
   const startButton = document.querySelector("#start-button");
   const secondaryButton = document.querySelector("#secondary-button");
   const pauseButton = document.querySelector("#pause-button");
@@ -16,6 +17,14 @@
   const progressLabel = document.querySelector("#progress-label");
   const progressBar = document.querySelector("#progress-bar");
   const missionStatus = document.querySelector("#mission-status");
+  const objectiveRescue = document.querySelector("#objective-rescue");
+  const objectiveRescueStatus = document.querySelector("#objective-rescue-status");
+  const objectiveLand = document.querySelector("#objective-land");
+  const objectiveLandStatus = document.querySelector("#objective-land-status");
+  const finalScore = document.querySelector("#final-score");
+  const healthChip = document.querySelector("#health-chip");
+  const scoreChip = document.querySelector("#score-chip");
+  const timerChip = document.querySelector("#timer-chip");
   const levelLabel = document.querySelector("#level-label");
   const captionLevel = document.querySelector("#caption-level");
   const captionObjective = document.querySelector("#caption-objective");
@@ -34,6 +43,11 @@
   const HELICOPTER_HALF_HEIGHT = 28;
   const HELICOPTER_SKID_OFFSET = 22;
   const MAX_DESCENT_SPEED = 54;
+  const RESCUE_POINTS = 100;
+  const SAFE_LANDING_POINTS = 50;
+  const COLLISION_PENALTY = 50;
+  const COMPLETION_POINTS = 250;
+  const TIME_BONUS_PER_SECOND = 2;
   const LEVELS = {
     1: {
       name: "TRAINING VALLEY",
@@ -120,6 +134,7 @@
   let rescueNotification = { text: "", tone: "success", time: 0 };
   let rescueParticles = [];
   let crashEffects = [];
+  let scorePopups = [];
 
   function createSurvivors() {
     return level.survivorStarts.map((x, index) => ({
@@ -201,6 +216,8 @@
   function setOverlay(title, message, buttonText, secondaryText = "") {
     overlayTitle.textContent = title;
     overlayMessage.textContent = message;
+    finalScore.hidden = true;
+    finalScore.textContent = "";
     startButton.innerHTML = `${buttonText} <span aria-hidden="true">↗</span>`;
     secondaryButton.textContent = secondaryText;
     secondaryButton.hidden = !secondaryText;
@@ -220,10 +237,12 @@
     rescueNotification = { text: "", tone: "success", time: 0 };
     rescueParticles = [];
     crashEffects = [];
+    scorePopups = [];
     cameraX = 0;
     rescued = 0;
     health = MAX_HEALTH;
     score = 0;
+    scorePopups = [];
     missionTimeRemaining = level.timeLimit;
     lastTimerDisplay = level.timeLimit;
     elapsedTime = 0;
@@ -268,6 +287,7 @@
     missionEyebrow.textContent = currentLevel === 1
       ? "LEVEL 1 · TRAINING MISSION"
       : "LEVEL 2 · MOUNTAIN RESCUE";
+    overlayEyebrow.textContent = missionEyebrow.textContent;
     missionHeading.textContent = currentLevel === 1
       ? "Rescue survivors and land safely."
       : "Rescue the climbers. Beat the storm.";
@@ -292,13 +312,16 @@
     } else if (gameState === "paused") {
       startGame();
     }
+    pauseButton.textContent = gameState === "paused" ? "▶" : "Ⅱ";
+    pauseButton.setAttribute("aria-label", gameState === "paused" ? "Resume game" : "Pause game");
   }
 
   function updateHud() {
     rescuedCount.textContent = `${rescued} / ${survivors.length}`;
     healthCount.textContent = `${health} / ${MAX_HEALTH}`;
-    scoreCount.textContent = String(score);
+    scoreCount.textContent = score.toLocaleString("en-US");
     timerCount.textContent = formatTime(missionTimeRemaining);
+    syncHudWarnings();
     const progress = gameState === "won"
       ? 100
       : Math.round(rescued / (survivors.length + 1) * 100);
@@ -310,6 +333,48 @@
       : rescued === survivors.length
         ? `All ${currentLevel === 1 ? "survivors" : "climbers"} aboard. Land safely at the BASE pad.`
         : `${survivors.length - rescued} ${person}${survivors.length - rescued === 1 ? "" : "s"} waiting for help`;
+    objectiveRescue.classList.toggle("is-complete", rescued === survivors.length);
+    objectiveRescueStatus.textContent = `${rescued} / ${survivors.length} rescued`;
+    objectiveLand.classList.toggle("is-complete", gameState === "won");
+    objectiveLandStatus.textContent = gameState === "won"
+      ? "Safe at BASE"
+      : rescued === survivors.length
+        ? "Return to BASE to finish"
+        : "Complete after all rescues";
+  }
+
+  function syncHudWarnings() {
+    const lowHealth = health <= 1 && gameState !== "won" && gameState !== "lost";
+    const lowTime = missionTimeRemaining <= 60 && gameState !== "won" && gameState !== "lost";
+    healthChip.classList.toggle("is-warning", lowHealth);
+    timerChip.classList.toggle("is-warning", lowTime);
+    timerChip.classList.toggle("is-critical", lowTime && missionTimeRemaining <= 15);
+    healthChip.setAttribute("aria-label", lowHealth
+      ? `Low helicopter health: ${health} of ${MAX_HEALTH}`
+      : `Helicopter health: ${health} of ${MAX_HEALTH}`);
+    timerChip.setAttribute("aria-label", lowTime
+      ? `Warning: ${formatTime(missionTimeRemaining)} remaining`
+      : `Time remaining: ${formatTime(missionTimeRemaining)}`);
+  }
+
+  function awardPoints(points, x, y, label, stackOffset = 0) {
+    if (!points) return;
+    const previousScore = score;
+    score = Math.max(0, score + points);
+    const scoreChange = score - previousScore;
+    scorePopups.push({
+      x,
+      y: y - 22 - stackOffset,
+      text: `${scoreChange === 0 ? "" : `${scoreChange > 0 ? "+" : ""}${scoreChange} `}${label}`,
+      isPositive: scoreChange > 0,
+      life: 1.15,
+      maxLife: 1.15
+    });
+    if (scoreChange !== 0) {
+      scoreChip.classList.remove("is-scoring");
+      requestAnimationFrame(() => scoreChip.classList.add("is-scoring"));
+    }
+    updateHud();
   }
 
   function formatTime(seconds) {
@@ -321,7 +386,11 @@
 
   function completeMission() {
     if (gameState !== "playing") return;
-    score += 250;
+    const timeBonus = Math.floor(missionTimeRemaining) * TIME_BONUS_PER_SECOND;
+    awardPoints(COMPLETION_POINTS, player.x, player.y - 36, "MISSION BONUS");
+    if (timeBonus > 0) {
+      awardPoints(timeBonus, player.x, player.y - 36, "TIME BONUS", 22);
+    }
     gameState = "won";
     updateHud();
     setOverlay(
@@ -332,11 +401,14 @@
       currentLevel === 1 ? "CONTINUE TO LEVEL 2" : "REPLAY LEVEL 2",
       currentLevel === 1 ? "REPLAY LEVEL 1" : ""
     );
+    finalScore.textContent = `FINAL SCORE ${score.toLocaleString("en-US")}  ·  MISSION +${COMPLETION_POINTS}  ·  TIME +${timeBonus.toLocaleString("en-US")}`;
+    finalScore.hidden = false;
   }
 
   function failMission(message) {
     if (gameState !== "playing") return;
     gameState = "lost";
+    updateHud();
     setOverlay(`LEVEL ${currentLevel} FAILED`, message, `RESTART LEVEL ${currentLevel}`);
   }
 
@@ -367,6 +439,7 @@
     if (timerSecond !== lastTimerDisplay) {
       lastTimerDisplay = timerSecond;
       timerCount.textContent = formatTime(missionTimeRemaining);
+      syncHudWarnings();
     }
     if (missionTimeRemaining === 0) {
       failMission(`Time is up. Restart Level ${currentLevel} and try again.`);
@@ -484,8 +557,7 @@
       player.vy = 0;
       player.tilt = 0;
       showGameMessage("SAFE LANDING", "success", 1.8);
-      score += 50;
-      updateHud();
+      awardPoints(SAFE_LANDING_POINTS, player.x, player.y, "SAFE LANDING");
       if (pad === level.pads[0] && rescued === survivors.length) {
         completeMission();
       } else if (rescued === survivors.length) {
@@ -534,6 +606,11 @@
       effect.life -= delta;
     });
     crashEffects = crashEffects.filter((effect) => effect.life > 0);
+    scorePopups.forEach((popup) => {
+      popup.y -= 28 * delta;
+      popup.life -= delta;
+    });
+    scorePopups = scorePopups.filter((popup) => popup.life > 0);
   }
 
   function getRescueCandidate() {
@@ -584,12 +661,18 @@
       }
       if (winch.length === 0 && target) {
         target.rescuing = false;
-        target.rescued = true;
         target.liftProgress = 0;
-        rescued += 1;
-        score += 100;
-        spawnRescueBurst();
-        showGameMessage("SURVIVOR RESCUED!", "success", 2.2);
+        if (!target.rescued) {
+          target.rescued = true;
+          rescued += 1;
+          awardPoints(RESCUE_POINTS, player.x, player.y, "RESCUE");
+          spawnRescueBurst();
+          showGameMessage(
+            rescued === survivors.length ? "RESCUE COMPLETE" : "SURVIVOR RESCUED!",
+            "success",
+            2.2
+          );
+        }
         winch = createWinch();
         updateHud();
       }
@@ -700,6 +783,7 @@
   function damagePlayer(message, impactX, impactY) {
     if (player.invulnerable > 0 || gameState !== "playing") return;
     health = Math.max(0, health - 1);
+    awardPoints(-COLLISION_PENALTY, impactX, impactY, "COLLISION");
     updateHud();
     player.invulnerable = 1.7;
     player.vx = player.x <= impactX ? -120 : 120;
@@ -731,6 +815,7 @@
     drawHelicopter();
     drawRescueParticles();
     drawCrashEffects();
+    drawScorePopups();
     context.restore();
     drawRescueNotification();
   }
@@ -1293,6 +1378,26 @@
       context.arc(effect.x, effect.y, radius, 0, Math.PI * 2);
       context.fill();
       context.stroke();
+      context.restore();
+    });
+  }
+
+  function drawScorePopups() {
+    scorePopups.forEach((popup) => {
+      const alpha = clamp(popup.life / 0.28, 0, 1);
+      context.save();
+      context.globalAlpha = alpha;
+      context.font = "bold 11px Consolas, monospace";
+      context.textAlign = "center";
+      context.textBaseline = "middle";
+      context.lineWidth = 3.5;
+      context.lineJoin = "round";
+      context.strokeStyle = "rgba(18, 35, 44, .9)";
+      context.fillStyle = popup.isPositive ? "#a8f0d0" : "#ff9f91";
+      context.shadowColor = "rgba(8, 20, 28, .5)";
+      context.shadowBlur = 5;
+      context.strokeText(popup.text, popup.x, popup.y);
+      context.fillText(popup.text, popup.x, popup.y);
       context.restore();
     });
   }
