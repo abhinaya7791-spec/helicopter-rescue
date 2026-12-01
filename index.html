@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101d30">
+    <title>helicopter rescue</title>
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <main class="game-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Helicopter Rescue home">
+          <span class="brand-mark" aria-hidden="true">✦</span>
+          <span>HELICOPTER <strong>RESCUE</strong></span>
+        </a>
+        <div class="topbar-note"><span class="status-dot"></span> RESCUE FLIGHT IN PROGRESS</div>
+      </header>
+
+      <section class="game-layout" aria-label="Helicopter Rescue game">
+        <div class="game-column">
+          <div class="game-frame">
+            <canvas id="game-canvas" aria-label="Helicopter Rescue game area"></canvas>
+            <div class="hud" aria-live="polite">
+              <div class="hud-chip"><span class="hud-label">SURVIVORS</span><strong id="rescued-count">0 / 5</strong></div>
+              <div class="hud-chip lives-chip"><span class="hud-label">LIVES</span><strong id="lives-count">♥ ♥ ♥</strong></div>
+              <button id="pause-button" class="icon-button" type="button" aria-label="Pause game">Ⅱ</button>
+            </div>
+            <div id="game-overlay" class="game-overlay">
+              <div class="overlay-card">
+                <span class="eyebrow">MOUNTAIN SEARCH &amp; RESCUE</span>
+                <h1 id="overlay-title">helicopter rescue</h1>
+                <p id="overlay-message">Fly through the valley and bring everyone home safely.</p>
+                <button id="start-button" class="primary-button" type="button">START RESCUE <span aria-hidden="true">↗</span></button>
+                <p class="overlay-hint">Move with <kbd>WASD</kbd> or <kbd>↑ ↓ ← →</kbd> <span>·</span> Rescue with <kbd>SPACE</kbd></p>
+              </div>
+            </div>
+          </div>
+          <div class="game-caption">
+            <span><span class="caption-icon">↗</span> VALLEY SECTOR 01</span>
+            <span>STAY LOW. FLY SAFE. LEAVE NO ONE BEHIND.</span>
+          </div>
+        </div>
+
+        <aside class="mission-panel">
+          <span class="eyebrow">YOUR MISSION</span>
+          <h2>Every life<br>counts.</h2>
+          <p class="mission-copy">A storm has swept through the valley. Find the stranded hikers and bring them aboard.</p>
+
+          <div class="mission-progress">
+            <div class="progress-heading"><span>RESCUE PROGRESS</span><strong id="progress-label">0%</strong></div>
+            <div class="progress-track"><span id="progress-bar"></span></div>
+            <p id="mission-status">5 hikers waiting for help</p>
+          </div>
+
+          <div class="controls-card">
+            <span class="eyebrow">FLIGHT CONTROLS</span>
+            <div class="control-row"><span>Move helicopter</span><span class="key-cluster"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span></div>
+            <div class="control-row"><span>Or use arrow keys</span><span class="key-cluster"><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></span></div>
+            <div class="control-row"><span>Lower rescue winch</span><kbd class="space-key">SPACE</kbd></div>
+            <div class="control-row"><span>Pause flight</span><kbd class="space-key">P</kbd></div>
+          </div>
+
+          <div class="safety-note"><span aria-hidden="true">✦</span><p><strong>Watch the skies</strong><br>Steer clear of the wild birds to protect your helicopter.</p></div>
+        </aside>
+      </section>
+      <footer class="footer"><span>© VALLEY AIR RESCUE</span><span>ONE FLIGHT. FIVE LIVES. YOU’VE GOT THIS.</span></footer>
+    </main>
+    <script src="game.js"></script>
+  </body>
+</html>

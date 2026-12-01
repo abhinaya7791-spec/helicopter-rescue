@@ -1,0 +1,116 @@
+:root {
+  color-scheme: dark;
+  font-family: "Segoe UI", Arial, sans-serif;
+  color: #eef4fa;
+  background: #101a2a;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  background:
+    radial-gradient(ellipse at 48% 12%, rgba(35, 57, 78, .35), transparent 49%),
+    #101a2a;
+}
+
+button { font: inherit; }
+
+.game-shell { width: min(1216px, calc(100% - 64px)); margin: 0 auto; }
+.topbar { height: 85px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(192, 212, 233, .12); }
+.brand { display: flex; align-items: center; gap: 12px; color: #f0f5fa; text-decoration: none; font: 600 13px "Trebuchet MS", sans-serif; letter-spacing: 1.15px; }
+.brand strong { color: #8de0c2; font-weight: 600; }
+.brand-mark { display: grid; width: 31px; height: 31px; place-items: center; color: #142a33; background: #8de0c2; border-radius: 9px; font-size: 15px; }
+.topbar-note, .game-caption, .footer, .eyebrow, .hud-label, .progress-heading, #mission-status { font-family: Consolas, monospace; }
+.topbar-note { display: flex; align-items: center; gap: 9px; color: #8c9aad; font-size: 10px; letter-spacing: .9px; }
+.status-dot { width: 7px; height: 7px; background: #84dfbd; border-radius: 50%; box-shadow: 0 0 10px rgba(132, 223, 189, .7); }
+
+.game-layout { display: grid; grid-template-columns: minmax(0, 1fr) 272px; gap: 30px; align-items: center; padding: 46px 0 36px; }
+.game-column { min-width: 0; }
+.game-frame { position: relative; overflow: hidden; aspect-ratio: 1.56; border: 1px solid rgba(176, 202, 220, .2); border-radius: 12px; background: #9dc9d3; box-shadow: 0 26px 75px rgba(0, 0, 0, .28); }
+#game-canvas { display: block; width: 100%; height: 100%; }
+.hud { position: absolute; z-index: 1; top: 17px; left: 17px; right: 17px; display: flex; align-items: center; gap: 9px; pointer-events: none; }
+.hud-chip, .icon-button { height: 38px; border: 1px solid rgba(255,255,255,.21); background: rgba(15, 31, 44, .68); box-shadow: 0 4px 18px rgba(17,35,46,.13); backdrop-filter: blur(9px); }
+.hud-chip { display: flex; align-items: center; gap: 9px; padding: 0 12px; border-radius: 7px; }
+.hud-label { color: #c1d0d5; font-size: 9px; letter-spacing: .7px; }
+.hud-chip strong { color: #a4f0d0; font: 600 12px "Trebuchet MS", sans-serif; }
+.lives-chip strong { color: #ff9a88; letter-spacing: 1px; }
+.icon-button { width: 38px; margin-left: auto; border-radius: 7px; color: white; font-size: 15px; pointer-events: auto; cursor: pointer; }
+.icon-button:hover { background: rgba(34, 57, 68, .9); }
+.game-overlay { position: absolute; inset: 0; display: grid; place-items: center; padding: 25px; background: rgba(13, 30, 42, .37); backdrop-filter: blur(3px); transition: opacity .2s ease; }
+.game-overlay.is-hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+.overlay-card { width: min(440px, 100%); padding: 32px 34px 27px; border: 1px solid rgba(235,246,247,.25); border-radius: 13px; background: rgba(19, 38, 51, .88); text-align: center; box-shadow: 0 18px 55px rgba(7,19,27,.28); }
+.eyebrow { color: #90d9bd; font-size: 9px; font-weight: 500; letter-spacing: 1.5px; }
+.overlay-card h1 { margin: 14px 0 9px; color: #f5f8f6; font: 600 clamp(24px, 3vw, 36px) "Trebuchet MS", sans-serif; letter-spacing: -1.6px; text-transform: lowercase; }
+.overlay-card > p:not(.overlay-hint) { margin: 0 auto 22px; max-width: 300px; color: #c0ced0; font-size: 13px; line-height: 1.7; }
+.primary-button { display: flex; align-items: center; justify-content: center; gap: 17px; width: 100%; min-height: 47px; border: 0; border-radius: 7px; background: #8de0c2; color: #16352f; font: 700 11px Consolas, monospace; letter-spacing: .9px; cursor: pointer; transition: background .15s, transform .15s; }
+.primary-button:hover { transform: translateY(-1px); background: #a7efd3; }
+.overlay-hint { margin: 16px 0 0; color: #a9b8ba; font-size: 10px; }
+.overlay-hint span { padding: 0 4px; color: #718589; }
+kbd { display: inline-grid; min-width: 19px; height: 20px; place-items: center; padding: 0 4px; border: 1px solid rgba(211,228,228,.22); border-radius: 4px; background: rgba(213,233,228,.08); color: #e1ece8; font: 10px Consolas, monospace; }
+.game-caption { display: flex; justify-content: space-between; gap: 12px; padding: 14px 2px 0; color: #748397; font-size: 9px; letter-spacing: .6px; }
+.caption-icon { padding-right: 5px; color: #8de0c2; font-size: 12px; }
+
+.mission-panel { align-self: stretch; padding: 14px 0; }
+.mission-panel h2 { margin: 12px 0 10px; color: #f2f6f7; font: 600 32px/1.12 "Trebuchet MS", sans-serif; letter-spacing: -1.4px; }
+.mission-copy { margin: 0; color: #9daaba; font-size: 12px; line-height: 1.75; }
+.mission-progress { margin: 28px 0 26px; padding: 17px 0 0; border-top: 1px solid rgba(192,212,233,.13); }
+.progress-heading { display: flex; justify-content: space-between; color: #9eabba; font-size: 9px; letter-spacing: .6px; }
+.progress-heading strong { color: #91e0c1; font-weight: 500; }
+.progress-track { height: 5px; margin: 11px 0 9px; overflow: hidden; border-radius: 8px; background: #263345; }
+.progress-track span { display: block; width: 0; height: 100%; border-radius: inherit; background: #8de0c2; transition: width .25s ease; }
+#mission-status { margin: 0; color: #77869a; font-size: 9px; }
+.controls-card { padding: 17px 14px 12px; border: 1px solid rgba(192,212,233,.13); border-radius: 8px; background: rgba(25, 39, 57, .68); }
+.controls-card > .eyebrow { display: block; margin: 0 0 12px 1px; font-size: 8px; }
+.control-row { display: flex; align-items: center; justify-content: space-between; gap: 7px; min-height: 31px; color: #a8b3c1; font-size: 10px; }
+.key-cluster { display: flex; gap: 3px; }
+.key-cluster kbd { min-width: 17px; height: 18px; font-size: 9px; }
+.space-key { min-width: 49px; height: 18px; font-size: 8px; }
+.safety-note { display: flex; align-items: flex-start; gap: 10px; margin: 17px 0 0; color: #8de0c2; }
+.safety-note > span { margin-top: 1px; font-size: 14px; }
+.safety-note p { margin: 0; color: #8492a1; font-size: 10px; line-height: 1.7; }
+.safety-note strong { color: #cbd6da; font-weight: 600; }
+.footer { display: flex; justify-content: space-between; gap: 15px; min-height: 54px; align-items: center; border-top: 1px solid rgba(192,212,233,.12); color: #6e7c8e; font-size: 8px; letter-spacing: .8px; }
+
+@media (max-width: 850px) {
+  .game-shell { width: min(720px, calc(100% - 36px)); }
+  .game-layout { grid-template-columns: 1fr; gap: 23px; padding-top: 28px; }
+  .mission-panel { display: grid; grid-template-columns: 1fr 1fr; gap: 9px 22px; padding: 0 0 8px; }
+  .mission-panel > .eyebrow, .mission-panel h2, .mission-copy { grid-column: 1; }
+  .mission-panel > .eyebrow { align-self: end; }
+  .mission-panel h2 { margin-top: 2px; }
+  .mission-copy { grid-row: 3; }
+  .mission-progress { grid-column: 2; grid-row: 1; margin: 0; align-self: end; padding-top: 12px; }
+  .controls-card { grid-column: 2; grid-row: 2 / span 2; align-self: end; }
+  .safety-note { grid-column: 1; grid-row: 4; }
+}
+
+@media (max-width: 540px) {
+  .game-shell { width: calc(100% - 28px); }
+  .topbar { height: 65px; }
+  .brand { gap: 8px; font-size: 11px; }
+  .brand-mark { width: 27px; height: 27px; }
+  .topbar-note { font-size: 0; }
+  .game-layout { padding-top: 21px; }
+  .game-frame { aspect-ratio: 1.16; }
+  .hud { top: 10px; left: 10px; right: 10px; }
+  .hud-chip { height: 32px; gap: 6px; padding: 0 8px; }
+  .hud-label { font-size: 8px; }
+  .hud-chip strong { font-size: 10px; }
+  .icon-button { width: 32px; height: 32px; }
+  .overlay-card { padding: 24px 18px 19px; }
+  .overlay-hint { font-size: 9px; line-height: 1.8; }
+  .game-caption { font-size: 8px; }
+  .game-caption span:last-child { text-align: right; }
+  .mission-panel { grid-template-columns: 1fr; gap: 0; }
+  .mission-panel > .eyebrow, .mission-panel h2, .mission-copy, .mission-progress, .controls-card, .safety-note { grid-column: 1; grid-row: auto; }
+  .mission-panel h2 { font-size: 28px; }
+  .mission-copy { margin-bottom: 16px; }
+  .mission-progress { margin: 0 0 19px; }
+  .safety-note { margin: 13px 0 0; }
+  .footer { font-size: 7px; }
+}
