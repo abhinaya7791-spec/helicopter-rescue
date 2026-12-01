@@ -49,6 +49,8 @@ button { font: inherit; }
 .overlay-card > p:not(.overlay-hint) { margin: 0 auto 22px; max-width: 300px; color: #c0ced0; font-size: 13px; line-height: 1.7; }
 .primary-button { display: flex; align-items: center; justify-content: center; gap: 17px; width: 100%; min-height: 47px; border: 0; border-radius: 7px; background: #8de0c2; color: #16352f; font: 700 11px Consolas, monospace; letter-spacing: .9px; cursor: pointer; transition: background .15s, transform .15s; }
 .primary-button:hover { transform: translateY(-1px); background: #a7efd3; }
+.secondary-button { width: 100%; min-height: 40px; margin-top: 8px; border: 1px solid rgba(211,228,228,.22); border-radius: 7px; background: rgba(213,233,228,.06); color: #d6e2e4; font: 600 10px Consolas, monospace; letter-spacing: .8px; cursor: pointer; }
+.secondary-button:hover { background: rgba(213,233,228,.14); }
 .overlay-hint { margin: 16px 0 0; color: #a9b8ba; font-size: 10px; }
 .overlay-hint span { padding: 0 4px; color: #718589; }
 kbd { display: inline-grid; min-width: 19px; height: 20px; place-items: center; padding: 0 4px; border: 1px solid rgba(211,228,228,.22); border-radius: 4px; background: rgba(213,233,228,.08); color: #e1ece8; font: 10px Consolas, monospace; }

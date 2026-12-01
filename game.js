@@ -7,6 +7,7 @@
   const overlayTitle = document.querySelector("#overlay-title");
   const overlayMessage = document.querySelector("#overlay-message");
   const startButton = document.querySelector("#start-button");
+  const secondaryButton = document.querySelector("#secondary-button");
   const pauseButton = document.querySelector("#pause-button");
   const rescuedCount = document.querySelector("#rescued-count");
   const healthCount = document.querySelector("#health-count");
@@ -15,32 +16,78 @@
   const progressLabel = document.querySelector("#progress-label");
   const progressBar = document.querySelector("#progress-bar");
   const missionStatus = document.querySelector("#mission-status");
+  const levelLabel = document.querySelector("#level-label");
+  const captionLevel = document.querySelector("#caption-level");
+  const captionObjective = document.querySelector("#caption-objective");
+  const missionEyebrow = document.querySelector("#mission-eyebrow");
+  const missionHeading = document.querySelector("#mission-heading");
+  const missionCopy = document.querySelector("#mission-copy");
+  const objectiveDetail = document.querySelector("#objective-detail");
+  const safetyNote = document.querySelector("#safety-note");
 
-  const WORLD_WIDTH = 2600;
   const GROUND_HEIGHT = 62;
-  const BASE_PAD_X = 110;
-  const LEVEL_TIME_LIMIT = 300;
   const MAX_HEALTH = 3;
   const RESCUE_RANGE = 34;
   const RESCUE_ATTACHMENT_OFFSET = 24;
   const MAX_WINCH_LENGTH = 270;
   const HELICOPTER_HALF_WIDTH = 64;
   const HELICOPTER_HALF_HEIGHT = 28;
-  const LANDING_APPROACH_RADIUS = 74;
-  const LANDING_FLARE_HEIGHT = 52;
-  const LANDING_PADS = [
-    { x: BASE_PAD_X, label: "BASE", safeRadius: 27 },
-    { x: 830, label: "RIDGE", safeRadius: 27 },
-    { x: 1610, label: "MEADOW", safeRadius: 27 },
-    { x: 2430, label: "EAST", safeRadius: 27 }
-  ];
-  const DESIGNATED_PAD = LANDING_PADS[0];
-  const ROCK_OBSTACLES = [
-    { x: 500, width: 64, height: 82 },
-    { x: 1285, width: 68, height: 90 },
-    { x: 2180, width: 70, height: 84 }
-  ];
-  const SURVIVOR_STARTS = [280, 690, 1115, 1510, 1975];
+  const HELICOPTER_SKID_OFFSET = 22;
+  const MAX_DESCENT_SPEED = 54;
+  const LEVELS = {
+    1: {
+      name: "TRAINING VALLEY",
+      environment: "valley",
+      worldWidth: 2600,
+      timeLimit: 300,
+      survivorStarts: [280, 690, 1115, 1510, 1975],
+      pads: [
+        { x: 110, label: "BASE", safeRadius: 27, platformHalfWidth: 48 },
+        { x: 830, label: "RIDGE", safeRadius: 27, platformHalfWidth: 48 },
+        { x: 1610, label: "MEADOW", safeRadius: 27, platformHalfWidth: 48 },
+        { x: 2430, label: "EAST", safeRadius: 27, platformHalfWidth: 48 }
+      ],
+      obstacles: [
+        { x: 500, width: 64, height: 82 },
+        { x: 1285, width: 68, height: 90 },
+        { x: 2180, width: 70, height: 84 }
+      ],
+      birds: [
+        { x: 760, y: 155, speed: 22, phase: 0 },
+        { x: 1750, y: 185, speed: 25, phase: 2.4 }
+      ],
+      movingObstacles: []
+    },
+    2: {
+      name: "MOUNTAIN RESCUE",
+      environment: "mountain",
+      worldWidth: 3300,
+      timeLimit: 240,
+      survivorStarts: [360, 820, 1510, 2210, 2870],
+      pads: [
+        { x: 120, label: "BASE", safeRadius: 34, platformHalfWidth: 64, surfaceOffset: -5 },
+        { x: 990, label: "RIDGE", safeRadius: 34, platformHalfWidth: 64, surfaceOffset: -5 },
+        { x: 2090, label: "LEDGE", safeRadius: 34, platformHalfWidth: 64, surfaceOffset: -5 },
+        { x: 3170, label: "SUMMIT", safeRadius: 34, platformHalfWidth: 64, surfaceOffset: -5 }
+      ],
+      obstacles: [
+        { x: 580, width: 106, height: 155 },
+        { x: 1260, width: 128, height: 190 },
+        { x: 1730, width: 112, height: 170 },
+        { x: 2505, width: 134, height: 205 }
+      ],
+      birds: [
+        { x: 1090, y: 126, speed: 43, phase: 0.7 },
+        { x: 2630, y: 174, speed: 48, phase: 2.8 }
+      ],
+      movingObstacles: [
+        { baseX: 760, baseY: 210, rangeX: 42, rangeY: 48, radius: 25, speed: 1.15, phase: 0.3 },
+        { baseX: 1515, baseY: 250, rangeX: 55, rangeY: 58, radius: 29, speed: 0.92, phase: 2.1 },
+        { baseX: 2260, baseY: 180, rangeX: 48, rangeY: 52, radius: 26, speed: 1.28, phase: 4.2 },
+        { baseX: 2970, baseY: 265, rangeX: 58, rangeY: 42, radius: 30, speed: 1.03, phase: 5.4 }
+      ]
+    }
+  };
   const SURVIVOR_APPEARANCES = [
     { jacket: "#f06b4d", pants: "#354b64", skin: "#edbd91", hair: "#50372c", pack: "#bd3d39", scarf: "#f5c64c", hairStyle: "swept", expression: "scared" },
     { jacket: "#3d9b9d", pants: "#51466a", skin: "#e5aa80", hair: "#302d3d", pack: "#e4a249", scarf: "#f0d978", hairStyle: "bob", expression: "hopeful" },
@@ -49,19 +96,6 @@
     { jacket: "#8a6ab0", pants: "#554d46", skin: "#d99b72", hair: "#302b2a", pack: "#e4774f", scarf: "#80c6a1", hairStyle: "hood", expression: "scared" }
   ];
   const keys = new Set();
-  const survivors = SURVIVOR_STARTS.map((x, index) => ({
-    x,
-    rescued: false,
-    rescuing: false,
-    liftY: 0,
-    liftProgress: 0,
-    phase: index * 1.7,
-    appearance: SURVIVOR_APPEARANCES[index]
-  }));
-  const birds = [
-    { x: 760, y: 155, speed: 22, phase: 0 },
-    { x: 1750, y: 185, speed: 25, phase: 2.4 }
-  ];
 
   let width = 800;
   let height = 500;
@@ -70,11 +104,16 @@
   let previousTime = 0;
   let elapsedTime = 0;
   let ambientTime = 0;
+  let currentLevel = 1;
+  let level = LEVELS[currentLevel];
+  let survivors = createSurvivors();
+  let birds = createBirds();
+  let movingObstacles = createMovingObstacles();
   let rescued = 0;
   let health = MAX_HEALTH;
   let score = 0;
-  let missionTimeRemaining = LEVEL_TIME_LIMIT;
-  let lastTimerDisplay = LEVEL_TIME_LIMIT;
+  let missionTimeRemaining = level.timeLimit;
+  let lastTimerDisplay = level.timeLimit;
   let gameState = "ready";
   let player = createPlayer();
   let winch = createWinch();
@@ -82,14 +121,47 @@
   let rescueParticles = [];
   let crashEffects = [];
 
+  function createSurvivors() {
+    return level.survivorStarts.map((x, index) => ({
+      x,
+      rescued: false,
+      rescuing: false,
+      liftY: 0,
+      liftProgress: 0,
+      phase: index * 1.7,
+      appearance: SURVIVOR_APPEARANCES[index]
+    }));
+  }
+
+  function createBirds() {
+    return level.birds.map((bird) => ({ ...bird, baseX: bird.x }));
+  }
+
+  function createMovingObstacles() {
+    return level.movingObstacles.map((obstacle) => ({
+      ...obstacle,
+      x: obstacle.baseX,
+      y: obstacle.baseY
+    }));
+  }
+
+  function configureLevel() {
+    level = LEVELS[currentLevel];
+    survivors = createSurvivors();
+    birds = createBirds();
+    movingObstacles = createMovingObstacles();
+  }
+
   function createWinch() {
     return { length: 0, state: "idle", target: null, pickupLength: 0 };
   }
 
   function createPlayer(takeoff = false) {
     return {
-      x: BASE_PAD_X,
-      y: takeoff ? groundY() - 22 : 190,
+      x: level.pads[0].x,
+      y: takeoff
+        ? getPadSurfaceY(level.pads[0]) - HELICOPTER_SKID_OFFSET
+        : 190,
       vx: 0,
       vy: takeoff ? -40 : 0,
       invulnerable: 0,
@@ -98,7 +170,7 @@
       phaseTime: 0,
       padCooldown: takeoff ? 1.5 : 0,
       landingPad: null,
-      landingStartX: BASE_PAD_X,
+      landingStartX: level.pads[0].x,
       landingStartY: 0
     };
   }
@@ -113,7 +185,7 @@
     canvas.height = Math.round(height * pixelRatio);
     context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
     player.y = player.flightMode === "landed"
-      ? groundY() - 22
+      ? getPadSurfaceY(player.landingPad) - HELICOPTER_SKID_OFFSET
       : Math.min(player.y, groundY() - 150);
     render();
   }
@@ -122,10 +194,16 @@
     return height - GROUND_HEIGHT;
   }
 
-  function setOverlay(title, message, buttonText) {
+  function getPadSurfaceY(pad) {
+    return groundY() + (pad.surfaceOffset || 0);
+  }
+
+  function setOverlay(title, message, buttonText, secondaryText = "") {
     overlayTitle.textContent = title;
     overlayMessage.textContent = message;
     startButton.innerHTML = `${buttonText} <span aria-hidden="true">↗</span>`;
+    secondaryButton.textContent = secondaryText;
+    secondaryButton.hidden = !secondaryText;
     overlay.classList.remove("is-hidden");
   }
 
@@ -135,12 +213,8 @@
       overlay.classList.add("is-hidden");
       return;
     }
-    survivors.forEach((survivor) => {
-      survivor.rescued = false;
-      survivor.rescuing = false;
-      survivor.liftY = 0;
-      survivor.liftProgress = 0;
-    });
+    configureLevel();
+    keys.clear();
     player = createPlayer(true);
     winch = createWinch();
     rescueNotification = { text: "", tone: "success", time: 0 };
@@ -150,12 +224,65 @@
     rescued = 0;
     health = MAX_HEALTH;
     score = 0;
-    missionTimeRemaining = LEVEL_TIME_LIMIT;
-    lastTimerDisplay = LEVEL_TIME_LIMIT;
+    missionTimeRemaining = level.timeLimit;
+    lastTimerDisplay = level.timeLimit;
     elapsedTime = 0;
     gameState = "playing";
     updateHud();
     overlay.classList.add("is-hidden");
+  }
+
+  function enterLevelTwoIntro() {
+    currentLevel = 2;
+    configureLevel();
+    player = createPlayer();
+    rescued = 0;
+    health = MAX_HEALTH;
+    score = 0;
+    missionTimeRemaining = level.timeLimit;
+    lastTimerDisplay = level.timeLimit;
+    cameraX = 0;
+    gameState = "level2-intro";
+    updateLevelPresentation();
+    updateHud();
+    setOverlay(
+      "LEVEL 2 · MOUNTAIN RESCUE",
+      "Rescue all five climbers, avoid moving rockfalls, and land safely at BASE within 04:00.",
+      "BEGIN LEVEL 2"
+    );
+    render();
+  }
+
+  function handleStartAction() {
+    if (gameState === "won" && currentLevel === 1) {
+      enterLevelTwoIntro();
+      return;
+    }
+    startGame();
+  }
+
+  function updateLevelPresentation() {
+    const levelName = `LEVEL ${currentLevel} · ${level.name}`;
+    levelLabel.textContent = levelName;
+    captionLevel.textContent = levelName;
+    missionEyebrow.textContent = currentLevel === 1
+      ? "LEVEL 1 · TRAINING MISSION"
+      : "LEVEL 2 · MOUNTAIN RESCUE";
+    missionHeading.textContent = currentLevel === 1
+      ? "Rescue survivors and land safely."
+      : "Rescue the climbers. Beat the storm.";
+    missionCopy.textContent = currentLevel === 1
+      ? "Rescue survivors and land safely."
+      : "Five climbers are stranded across the high mountain pass.";
+    objectiveDetail.textContent = currentLevel === 1
+      ? "Extract all five hikers, then return to the marked BASE pad for a gentle touchdown."
+      : "Avoid moving rockfalls, extract all five climbers, then land safely at BASE before the four-minute timer expires.";
+    captionObjective.textContent = currentLevel === 1
+      ? "RESCUE FIVE SURVIVORS. RETURN TO BASE."
+      : "FIVE CLIMBERS. MOVING ROCKFALLS. RETURN TO BASE.";
+    safetyNote.innerHTML = currentLevel === 1
+      ? "<strong>Training flight</strong><br>Only a few slow birds and low rock outcrops. Take your time."
+      : "<strong>Mountain emergency</strong><br>Fast birds, narrow landing platforms, and moving rockfalls.";
   }
 
   function togglePause() {
@@ -177,11 +304,12 @@
       : Math.round(rescued / (survivors.length + 1) * 100);
     progressLabel.textContent = `${progress}%`;
     progressBar.style.width = `${progress}%`;
+    const person = currentLevel === 1 ? "hiker" : "climber";
     missionStatus.textContent = gameState === "won"
-      ? "Level 1 complete. Everyone is home safely."
+      ? `Level ${currentLevel} complete. Everyone is home safely.`
       : rescued === survivors.length
-        ? "All survivors aboard. Land safely at the BASE pad."
-        : `${survivors.length - rescued} ${survivors.length - rescued === 1 ? "hiker" : "hikers"} waiting for help`;
+        ? `All ${currentLevel === 1 ? "survivors" : "climbers"} aboard. Land safely at the BASE pad.`
+        : `${survivors.length - rescued} ${person}${survivors.length - rescued === 1 ? "" : "s"} waiting for help`;
   }
 
   function formatTime(seconds) {
@@ -197,16 +325,19 @@
     gameState = "won";
     updateHud();
     setOverlay(
-      "LEVEL 1 COMPLETE!",
-      "All five survivors are safe, and you landed safely at the BASE pad.",
-      "REPLAY LEVEL 1"
+      `LEVEL ${currentLevel} COMPLETE!`,
+      currentLevel === 1
+        ? "All five survivors are safe, and you landed safely at the BASE pad."
+        : "All five climbers are safe, and you landed safely at the mountain BASE.",
+      currentLevel === 1 ? "CONTINUE TO LEVEL 2" : "REPLAY LEVEL 2",
+      currentLevel === 1 ? "REPLAY LEVEL 1" : ""
     );
   }
 
   function failMission(message) {
     if (gameState !== "playing") return;
     gameState = "lost";
-    setOverlay("LEVEL 1 FAILED", message, "RESTART LEVEL 1");
+    setOverlay(`LEVEL ${currentLevel} FAILED`, message, `RESTART LEVEL ${currentLevel}`);
   }
 
   function showGameMessage(text, tone, duration) {
@@ -238,15 +369,37 @@
       timerCount.textContent = formatTime(missionTimeRemaining);
     }
     if (missionTimeRemaining === 0) {
-      failMission("Training time is up. Restart Level 1 and try again.");
+      failMission(`Time is up. Restart Level ${currentLevel} and try again.`);
       return;
     }
 
     player.padCooldown = Math.max(0, player.padCooldown - delta);
 
+    if (player.flightMode === "landing") {
+      if (horizontal !== 0 || vertical < 0) {
+        const pad = player.landingPad || level.pads[0];
+        player.flightMode = "takeoff";
+        player.phaseTime = 0;
+        player.padCooldown = 1.5;
+        player.vy = -40;
+        player.landingPad = null;
+      } else {
+        const pad = player.landingPad || level.pads[0];
+        player.phaseTime += delta;
+        player.x = clamp(player.x, pad.x - pad.safeRadius, pad.x + pad.safeRadius);
+        player.y = getPadSurfaceY(pad) - HELICOPTER_SKID_OFFSET;
+        player.vx = 0;
+        player.vy = 0;
+        player.tilt = 0;
+        if (player.phaseTime >= 0.28) player.flightMode = "landed";
+        updateWorld(delta);
+        return;
+      }
+    }
+
     if (player.flightMode === "landed") {
       if (horizontal !== 0 || vertical < 0) {
-        const pad = player.landingPad || LANDING_PADS[0];
+        const pad = player.landingPad || level.pads[0];
         player.x = pad.x;
         player.flightMode = "takeoff";
         player.phaseTime = 0;
@@ -254,43 +407,12 @@
         player.vy = -40;
         player.landingPad = null;
       } else {
-        player.x = (player.landingPad || LANDING_PADS[0]).x;
-        player.y = groundY() - 22;
+        const pad = player.landingPad || level.pads[0];
+        player.x = pad.x;
+        player.y = getPadSurfaceY(pad) - HELICOPTER_SKID_OFFSET;
         player.vx = 0;
         player.vy = 0;
         player.tilt = 0;
-        updateWorld(delta);
-        return;
-      }
-    }
-
-    if (player.flightMode === "landing") {
-      if (horizontal !== 0 || vertical < 0) {
-        player.flightMode = "flying";
-        player.phaseTime = 0;
-        player.landingPad = null;
-        showGameMessage("LANDING ABORTED", "neutral", 1.1);
-      } else {
-        player.phaseTime += delta;
-        const progress = clamp(player.phaseTime / 0.85, 0, 1);
-        const eased = progress * progress * (3 - 2 * progress);
-        const padX = (player.landingPad || LANDING_PADS[0]).x;
-        player.x = player.landingStartX + (padX - player.landingStartX) * eased;
-        player.y = player.landingStartY + (groundY() - 22 - player.landingStartY) * eased;
-        player.vx = 0;
-        player.vy = 0;
-        player.tilt = 0;
-        if (progress === 1 && player.flightMode !== "landed") {
-          player.flightMode = "landed";
-          showGameMessage("SAFE LANDING", "success", 1.8);
-          score += 50;
-          updateHud();
-          if (player.landingPad === DESIGNATED_PAD && rescued === survivors.length) {
-            completeMission();
-          } else if (rescued === survivors.length) {
-            showGameMessage("RETURN TO BASE PAD", "neutral", 2.2);
-          }
-        }
         updateWorld(delta);
         return;
       }
@@ -311,31 +433,42 @@
       }
     }
     player.vx = clamp(player.vx, -230, 230);
-    player.vy = clamp(player.vy, -205, 205);
-    player.x = clamp(player.x + player.vx * delta, 62, WORLD_WIDTH - 60);
-    const floorLimit = groundY() - 22;
-    player.y = clamp(player.y + player.vy * delta, 72, floorLimit);
+    player.vy = clamp(player.vy, -205, MAX_DESCENT_SPEED);
+    player.x = clamp(player.x + player.vx * delta, 62, level.worldWidth - 60);
+    const attemptedY = player.y + player.vy * delta;
+    const contact = getGroundContact(player.x);
+    const contactCenterY = contact.surfaceY - HELICOPTER_SKID_OFFSET;
+    player.y = clamp(attemptedY, 72, contactCenterY);
     player.tilt = clamp(player.vx / 230, -1, 1) * 0.12;
     player.invulnerable = Math.max(0, player.invulnerable - delta);
 
     resolveObstacleCollisions(previousX, previousY);
-    if (player.flightMode === "flying" && player.padCooldown === 0
-      && player.y >= groundY() - LANDING_FLARE_HEIGHT && player.vy >= 0) handleLandingApproach();
+    if (gameState === "playing"
+      && player.flightMode === "flying"
+      && player.padCooldown === 0
+      && player.vy >= 0
+      && attemptedY >= contactCenterY
+      && player.y >= contactCenterY - 0.5) {
+      handleGroundContact(contact);
+    }
 
     updateWorld(delta);
   }
 
-  function getNearestLandingPad(x) {
-    return LANDING_PADS.reduce((nearest, pad) => (
-      Math.abs(pad.x - x) < Math.abs(nearest.x - x) ? pad : nearest
-    ), LANDING_PADS[0]);
+  function getGroundContact(x) {
+    const pad = level.pads.find((candidate) => (
+      Math.abs(candidate.x - x) <= candidate.platformHalfWidth
+    ));
+    return {
+      pad: pad || null,
+      surfaceY: pad ? getPadSurfaceY(pad) : groundY()
+    };
   }
 
-  function handleLandingApproach() {
-    const pad = getNearestLandingPad(player.x);
-    const offset = Math.abs(pad.x - player.x);
-    const withinApproach = offset <= LANDING_APPROACH_RADIUS;
-    const safeToLand = withinApproach
+  function handleGroundContact(contact) {
+    const pad = contact.pad;
+    const offset = pad ? Math.abs(pad.x - player.x) : Infinity;
+    const safeToLand = Boolean(pad)
       && offset <= pad.safeRadius
       && Math.abs(player.vx) <= 52
       && player.vy >= 0
@@ -344,29 +477,48 @@
 
     if (safeToLand) {
       player.flightMode = "landing";
-      player.phaseTime = 0;
       player.landingPad = pad;
-      player.landingStartX = player.x;
-      player.landingStartY = player.y;
+      player.phaseTime = 0;
+      player.y = contact.surfaceY - HELICOPTER_SKID_OFFSET;
       player.vx = 0;
       player.vy = 0;
-      return;
+      player.tilt = 0;
+      showGameMessage("SAFE LANDING", "success", 1.8);
+      score += 50;
+      updateHud();
+      if (pad === level.pads[0] && rescued === survivors.length) {
+        completeMission();
+      } else if (rescued === survivors.length) {
+        showGameMessage("RETURN TO BASE PAD", "neutral", 2.2);
+      }
+    } else {
+      player.y = contact.surfaceY - HELICOPTER_SKID_OFFSET - 2;
+      player.padCooldown = 0.25;
+      if (player.invulnerable > 0) {
+        player.vy = -80;
+        player.vx = player.x < (pad ? pad.x : player.x) ? -55 : 55;
+        showGameMessage("LANDING FAILED", "danger", 1.4);
+      } else {
+        damagePlayer("LANDING FAILED", player.x, contact.surfaceY);
+      }
     }
-
-    player.y = groundY() - 38;
-    player.padCooldown = 1.2;
-    const message = withinApproach ? "LANDING FAILED" : "COLLISION DETECTED";
-    if (player.invulnerable > 0) showGameMessage(message, "danger", 1.8);
-    damagePlayer(message, player.x, player.y);
   }
 
   function updateWorld(delta) {
-    const targetCamera = clamp(player.x - width * 0.38, 0, WORLD_WIDTH - width);
+    const targetCamera = clamp(player.x - width * 0.38, 0, level.worldWidth - width);
     cameraX += (targetCamera - cameraX) * Math.min(delta * 4, 1);
     updateTransientEffects(delta);
     updateWinch(delta);
     updateBirds(delta);
+    updateMovingObstacles();
     checkCollisions();
+  }
+
+  function updateMovingObstacles() {
+    movingObstacles.forEach((obstacle) => {
+      obstacle.x = obstacle.baseX + Math.sin(elapsedTime * obstacle.speed + obstacle.phase) * obstacle.rangeX;
+      obstacle.y = obstacle.baseY + Math.sin(elapsedTime * obstacle.speed * 0.72 + obstacle.phase) * obstacle.rangeY;
+    });
   }
 
   function updateTransientEffects(delta) {
@@ -486,7 +638,7 @@
   function updateBirds(delta) {
     birds.forEach((bird) => {
       bird.phase += delta * 4;
-      bird.x += Math.sin(elapsedTime * 0.8 + bird.phase) * bird.speed * delta;
+      bird.x = bird.baseX + Math.sin(elapsedTime * 0.8 + bird.phase) * bird.speed * 0.55;
     });
   }
 
@@ -507,7 +659,7 @@
 
   function resolveObstacleCollisions(previousX, previousY) {
     const heightScale = clamp(height / 500, 0.8, 1.15);
-    for (const obstacle of ROCK_OBSTACLES) {
+    for (const obstacle of level.obstacles) {
       const bounds = {
         left: obstacle.x - obstacle.width / 2,
         right: obstacle.x + obstacle.width / 2,
@@ -533,6 +685,16 @@
 
       damagePlayer("COLLISION DETECTED", obstacle.x, player.y);
     }
+
+    for (const obstacle of movingObstacles) {
+      const overlapsX = Math.abs(player.x - obstacle.x) < HELICOPTER_HALF_WIDTH + obstacle.radius;
+      const overlapsY = Math.abs(player.y - obstacle.y) < HELICOPTER_HALF_HEIGHT + obstacle.radius;
+      if (!overlapsX || !overlapsY) continue;
+
+      player.x = previousX;
+      player.y = previousY;
+      damagePlayer("COLLISION DETECTED", obstacle.x, obstacle.y);
+    }
   }
 
   function damagePlayer(message, impactX, impactY) {
@@ -542,14 +704,14 @@
     player.invulnerable = 1.7;
     player.vx = player.x <= impactX ? -120 : 120;
     player.vy = -95;
-    if (player.flightMode === "landing") {
+    if (player.flightMode === "landing" || player.flightMode === "landed") {
       player.flightMode = "flying";
       player.landingPad = null;
     }
     spawnCrashBurst(impactX, impactY);
     showGameMessage(message, "danger", 1.8);
     if (health === 0) {
-      failMission("The helicopter is too badly damaged. Restart Level 1 and try again.");
+      failMission(`The helicopter is too badly damaged. Restart Level ${currentLevel} and try again.`);
     }
   }
 
@@ -562,6 +724,7 @@
     context.translate(-cameraX, 0);
     drawGround();
     drawRockObstacles();
+    drawMovingObstacles();
     drawRescueZone();
     drawRescueSites();
     drawBirds();
@@ -574,10 +737,17 @@
 
   function drawSky() {
     const sky = context.createLinearGradient(0, 0, 0, height);
-    sky.addColorStop(0, "#4b9fd2");
-    sky.addColorStop(0.34, "#83c2dc");
-    sky.addColorStop(0.72, "#c8e1d9");
-    sky.addColorStop(1, "#f5e2bd");
+    if (level.environment === "mountain") {
+      sky.addColorStop(0, "#354f6d");
+      sky.addColorStop(0.34, "#718ba0");
+      sky.addColorStop(0.72, "#b0c0c1");
+      sky.addColorStop(1, "#bdc5b8");
+    } else {
+      sky.addColorStop(0, "#4b9fd2");
+      sky.addColorStop(0.34, "#83c2dc");
+      sky.addColorStop(0.72, "#c8e1d9");
+      sky.addColorStop(1, "#f5e2bd");
+    }
     context.fillStyle = sky;
     context.fillRect(0, 0, width, height);
 
@@ -585,9 +755,9 @@
     const sunY = height * 0.24;
     const sunRadius = clamp(Math.min(width, height) * 0.065, 24, 39);
     const glow = context.createRadialGradient(sunX, sunY, sunRadius * 0.35, sunX, sunY, sunRadius * 4.8);
-    glow.addColorStop(0, "rgba(255, 244, 202, .43)");
-    glow.addColorStop(0.22, "rgba(255, 228, 177, .2)");
-    glow.addColorStop(0.58, "rgba(255, 220, 174, .07)");
+    glow.addColorStop(0, level.environment === "mountain" ? "rgba(215, 232, 241, .32)" : "rgba(255, 244, 202, .43)");
+    glow.addColorStop(0.22, level.environment === "mountain" ? "rgba(194, 215, 230, .17)" : "rgba(255, 228, 177, .2)");
+    glow.addColorStop(0.58, level.environment === "mountain" ? "rgba(174, 202, 220, .06)" : "rgba(255, 220, 174, .07)");
     glow.addColorStop(1, "rgba(255, 220, 174, 0)");
     context.fillStyle = glow;
     context.fillRect(0, 0, width, height);
@@ -601,9 +771,9 @@
       sunY,
       sunRadius * sunPulse
     );
-    sun.addColorStop(0, "#fffdf1");
-    sun.addColorStop(0.68, "#fff2cc");
-    sun.addColorStop(1, "rgba(255, 224, 172, .9)");
+    sun.addColorStop(0, level.environment === "mountain" ? "#f5fbff" : "#fffdf1");
+    sun.addColorStop(0.68, level.environment === "mountain" ? "#d6e5ec" : "#fff2cc");
+    sun.addColorStop(1, level.environment === "mountain" ? "rgba(180, 207, 225, .8)" : "rgba(255, 224, 172, .9)");
     context.fillStyle = sun;
     context.beginPath();
     context.arc(sunX, sunY, sunRadius * sunPulse, 0, Math.PI * 2);
@@ -623,7 +793,9 @@
       const cloudX = ((baseX + ambientTime * speed - cameraX * 0.08 + 70) % cloudSpan + cloudSpan) % cloudSpan - 70;
       const cloudY = height * (0.105 + (i % 4) * 0.075);
       const scale = 0.62 + (i % 4) * 0.15;
-      drawCloud(cloudX, cloudY, scale, 0.62 + (i % 3) * 0.09);
+      drawCloud(cloudX, cloudY, scale, level.environment === "mountain"
+        ? 0.68 + (i % 3) * 0.08
+        : 0.62 + (i % 3) * 0.09);
     }
   }
 
@@ -633,9 +805,9 @@
     context.shadowColor = "rgba(255, 252, 235, .3)";
     context.shadowBlur = 12 * scale;
     const cloudGradient = context.createLinearGradient(x, y - 16 * scale, x, y + 15 * scale);
-    cloudGradient.addColorStop(0, "#fffef5");
-    cloudGradient.addColorStop(0.62, "#f5f6eb");
-    cloudGradient.addColorStop(1, "#dbe6e1");
+    cloudGradient.addColorStop(0, level.environment === "mountain" ? "#e5edf0" : "#fffef5");
+    cloudGradient.addColorStop(0.62, level.environment === "mountain" ? "#b9c9d0" : "#f5f6eb");
+    cloudGradient.addColorStop(1, level.environment === "mountain" ? "#899eaa" : "#dbe6e1");
     context.fillStyle = cloudGradient;
     context.beginPath();
     context.ellipse(x, y + 8 * scale, 37 * scale, 11 * scale, 0, 0, Math.PI * 2);
@@ -648,9 +820,55 @@
   }
 
   function drawMountains() {
+    if (level.environment === "mountain") {
+      drawAlpineRidge("#9eb6c1", height * 0.68, height * 0.62, 0.1, 1, true);
+      drawAlpineRidge("#657f91", height * 0.77, height * 0.68, 0.2, 2, true);
+      drawAlpineRidge("#3b586e", height * 0.84, height * 0.52, 0.34, 3, false);
+      return;
+    }
     drawRidge("#a9cad2", height * 0.65, height * 0.42, 0.1, 0.8);
     drawRidge("#829f9f", height * 0.72, height * 0.38, 0.18, 2.3);
     drawRidge("#698c83", height * 0.79, height * 0.28, 0.28, 4.1);
+  }
+
+  function drawAlpineRidge(color, baseline, peak, parallax, seed, snow) {
+    const offset = cameraX * parallax;
+    const segmentWidth = 170;
+    const firstSegment = Math.floor(offset / segmentWidth) - 1;
+    const lastSegment = firstSegment + Math.ceil(width / segmentWidth) + 3;
+    const snowCaps = [];
+    context.fillStyle = color;
+    context.beginPath();
+    context.moveTo(firstSegment * segmentWidth - offset, height);
+    context.lineTo(firstSegment * segmentWidth - offset, baseline);
+    for (let segment = firstSegment; segment <= lastSegment; segment += 1) {
+      const worldX = segment * segmentWidth;
+      const noise = Math.abs(Math.sin((segment + seed * 31) * 127.1) * 43758.5453) % 1;
+      const peakHeight = peak * (0.52 + noise * 0.46);
+      const peakX = worldX + segmentWidth * (0.42 + noise * 0.16);
+      const peakY = baseline - peakHeight;
+      const screenPeakX = peakX - offset;
+      context.lineTo(screenPeakX, peakY);
+      context.lineTo((worldX + segmentWidth - offset), baseline + (noise - 0.5) * 16);
+      if (snow && peakHeight > peak * 0.72) {
+        snowCaps.push({ x: screenPeakX, y: peakY });
+      }
+    }
+    context.lineTo(lastSegment * segmentWidth - offset, height);
+    context.closePath();
+    context.fill();
+    context.fillStyle = "rgba(238, 246, 245, .88)";
+    snowCaps.forEach((cap) => {
+      context.beginPath();
+      context.moveTo(cap.x - 23, cap.y + 28);
+      context.lineTo(cap.x, cap.y);
+      context.lineTo(cap.x + 21, cap.y + 27);
+      context.lineTo(cap.x + 9, cap.y + 22);
+      context.lineTo(cap.x + 1, cap.y + 31);
+      context.lineTo(cap.x - 8, cap.y + 20);
+      context.closePath();
+      context.fill();
+    });
   }
 
   function drawRidge(color, baseline, peak, parallax, seed) {
@@ -672,6 +890,11 @@
   }
 
   function drawHills() {
+    if (level.environment === "mountain") {
+      drawAlpineRidge("#536e7b", height * 0.88, height * 0.33, 0.53, 5, false);
+      drawAlpineRidge("#384e5b", height * 0.93, height * 0.22, 0.72, 7, false);
+      return;
+    }
     drawHill("#9cc77d", height * 0.82, height * 0.045, 0.39, 0.7);
     drawHill("#77ad68", height * 0.87, height * 0.035, 0.58, 2.1);
   }
@@ -693,6 +916,7 @@
   }
 
   function drawForestBand() {
+    if (level.environment === "mountain") return;
     const parallax = 0.72;
     const spacing = 37;
     const firstTree = Math.floor(cameraX * parallax / spacing) - 2;
@@ -708,33 +932,87 @@
   }
 
   function drawGround() {
-    const grass = context.createLinearGradient(0, groundY(), 0, height);
-    grass.addColorStop(0, "#689353");
-    grass.addColorStop(0.22, "#557e48");
-    grass.addColorStop(1, "#385d42");
-    context.fillStyle = grass;
-    context.fillRect(0, groundY(), WORLD_WIDTH, height - groundY());
-    context.fillStyle = "#9bbd68";
-    context.fillRect(0, groundY(), WORLD_WIDTH, 5);
-    context.fillStyle = "rgba(222, 232, 161, .52)";
-    for (let x = 14; x < WORLD_WIDTH; x += 29) {
-      const y = groundY() + 13 + (Math.sin(x * 12.4) + 1) * 7;
-      context.fillRect(x, y, 2 + (x % 3), 2);
+    const terrain = context.createLinearGradient(0, groundY(), 0, height);
+    if (level.environment === "mountain") {
+      terrain.addColorStop(0, "#65777a");
+      terrain.addColorStop(0.24, "#485b64");
+      terrain.addColorStop(1, "#293d4b");
+    } else {
+      terrain.addColorStop(0, "#689353");
+      terrain.addColorStop(0.22, "#557e48");
+      terrain.addColorStop(1, "#385d42");
+    }
+    context.fillStyle = terrain;
+    context.fillRect(0, groundY(), level.worldWidth, height - groundY());
+    context.fillStyle = level.environment === "mountain" ? "#a5b7b2" : "#9bbd68";
+    context.fillRect(0, groundY(), level.worldWidth, 5);
+
+    if (level.environment === "mountain") {
+      context.strokeStyle = "rgba(215, 230, 225, .18)";
+      context.lineWidth = 1;
+      for (let x = 25; x < level.worldWidth; x += 71) {
+        const offset = Math.sin(x * 0.034) * 7;
+        context.beginPath();
+        context.moveTo(x, groundY() + 12 + offset);
+        context.lineTo(x + 14, groundY() + 19 + offset);
+        context.lineTo(x + 26, groundY() + 13 + offset);
+        context.stroke();
+      }
+    } else {
+      context.fillStyle = "rgba(222, 232, 161, .52)";
+      for (let x = 14; x < level.worldWidth; x += 29) {
+        const y = groundY() + 13 + (Math.sin(x * 12.4) + 1) * 7;
+        context.fillRect(x, y, 2 + (x % 3), 2);
+      }
     }
 
-    LANDING_PADS.forEach((pad) => drawHelipad(pad.x, groundY(), pad.label));
+    level.pads.forEach((pad) => drawHelipad(pad.x, getPadSurfaceY(pad), pad.label));
 
-    for (let x = 35; x < WORLD_WIDTH; x += 92) {
-      const landmarkNearby = LANDING_PADS.some((pad) => Math.abs(pad.x - x) < 92)
-        || SURVIVOR_STARTS.some((siteX) => Math.abs(siteX - x) < 91);
-      if (landmarkNearby) continue;
-      const variation = Math.floor(x / 92) % 5;
-      drawPine(x, groundY() + 3, 0.86 + variation * 0.075, variation);
+    if (level.environment === "valley") {
+      for (let x = 35; x < level.worldWidth; x += 92) {
+        const landmarkNearby = level.pads.some((pad) => Math.abs(pad.x - x) < 92)
+          || level.survivorStarts.some((siteX) => Math.abs(siteX - x) < 91);
+        if (landmarkNearby) continue;
+        const variation = Math.floor(x / 92) % 5;
+        drawPine(x, groundY() + 3, 0.86 + variation * 0.075, variation);
+      }
     }
   }
 
   function drawHelipad(x, y, label) {
     context.save();
+    if (level.environment === "mountain") {
+      context.fillStyle = "rgba(15, 30, 42, .42)";
+      context.beginPath();
+      context.roundRect(x - 68, y + 8, 136, 13, 4);
+      context.fill();
+      context.fillStyle = "#728b91";
+      context.strokeStyle = "#d5e0dc";
+      context.lineWidth = 2;
+      context.beginPath();
+      context.roundRect(x - 64, y, 128, 12, 3);
+      context.fill();
+      context.stroke();
+      context.strokeStyle = "rgba(246, 191, 94, .9)";
+      context.lineWidth = 2;
+      context.beginPath();
+      context.moveTo(x - 40, y + 4);
+      context.lineTo(x - 24, y + 4);
+      context.moveTo(x + 24, y + 4);
+      context.lineTo(x + 40, y + 4);
+      context.stroke();
+      context.fillStyle = "#f3d16b";
+      context.font = "bold 12px Arial, sans-serif";
+      context.textAlign = "center";
+      context.textBaseline = "middle";
+      context.fillText("H", x, y + 5);
+      context.fillStyle = "#f2f0d7";
+      context.font = "bold 7px Consolas, monospace";
+      context.textBaseline = "top";
+      context.fillText(label, x, y + 13);
+      context.restore();
+      return;
+    }
     context.fillStyle = "#405c58";
     context.strokeStyle = "#dce6c8";
     context.lineWidth = 2;
@@ -764,7 +1042,7 @@
 
   function drawRockObstacles() {
     const heightScale = clamp(height / 500, 0.8, 1.15);
-    ROCK_OBSTACLES.forEach((obstacle, index) => {
+    level.obstacles.forEach((obstacle, index) => {
       const rockHeight = obstacle.height * heightScale;
       const top = groundY() - rockHeight;
       const halfWidth = obstacle.width / 2;
@@ -774,11 +1052,11 @@
         obstacle.x + halfWidth,
         groundY()
       );
-      gradient.addColorStop(0, "#a9b5a7");
-      gradient.addColorStop(0.42, "#778982");
-      gradient.addColorStop(1, "#475e59");
+      gradient.addColorStop(0, level.environment === "mountain" ? "#a5b9c0" : "#a9b5a7");
+      gradient.addColorStop(0.42, level.environment === "mountain" ? "#718b99" : "#778982");
+      gradient.addColorStop(1, level.environment === "mountain" ? "#3d586c" : "#475e59");
       context.fillStyle = gradient;
-      context.strokeStyle = "#3e5954";
+      context.strokeStyle = level.environment === "mountain" ? "#334d61" : "#3e5954";
       context.lineWidth = 2;
       context.beginPath();
       context.moveTo(obstacle.x - halfWidth, groundY());
@@ -792,7 +1070,9 @@
       context.fill();
       context.stroke();
 
-      context.strokeStyle = "rgba(228, 231, 207, .62)";
+      context.strokeStyle = level.environment === "mountain"
+        ? "rgba(237, 247, 246, .78)"
+        : "rgba(228, 231, 207, .62)";
       context.lineWidth = 1.4;
       context.beginPath();
       context.moveTo(obstacle.x - halfWidth * 0.34, top + rockHeight * 0.13);
@@ -801,6 +1081,57 @@
       context.moveTo(obstacle.x + halfWidth * 0.5, top + rockHeight * 0.05);
       context.lineTo(obstacle.x + halfWidth * 0.27, top + rockHeight * 0.22);
       context.stroke();
+      if (level.environment === "mountain") {
+        context.fillStyle = "rgba(235, 244, 241, .82)";
+        context.beginPath();
+        context.moveTo(obstacle.x - halfWidth * 0.34, top + rockHeight * 0.13);
+        context.lineTo(obstacle.x + halfWidth * 0.08, top + rockHeight * 0.2);
+        context.lineTo(obstacle.x + halfWidth * 0.48, top);
+        context.lineTo(obstacle.x + halfWidth * 0.2, top + rockHeight * 0.15);
+        context.lineTo(obstacle.x - halfWidth * 0.08, top + rockHeight * 0.19);
+        context.closePath();
+        context.fill();
+      }
+    });
+  }
+
+  function drawMovingObstacles() {
+    movingObstacles.forEach((obstacle) => {
+      context.save();
+      context.translate(obstacle.x, obstacle.y);
+      context.rotate(Math.sin(elapsedTime * obstacle.speed + obstacle.phase) * 0.13);
+      context.fillStyle = "rgba(22, 38, 52, .22)";
+      context.beginPath();
+      context.ellipse(3, obstacle.radius * 0.8, obstacle.radius * 1.2, obstacle.radius * 0.38, 0, 0, Math.PI * 2);
+      context.fill();
+      const rock = context.createLinearGradient(-obstacle.radius, -obstacle.radius, obstacle.radius, obstacle.radius);
+      rock.addColorStop(0, "#b2c4c6");
+      rock.addColorStop(0.48, "#718a98");
+      rock.addColorStop(1, "#3d596d");
+      context.fillStyle = rock;
+      context.strokeStyle = "#314a5c";
+      context.lineWidth = 2;
+      context.beginPath();
+      for (let point = 0; point < 8; point += 1) {
+        const angle = point / 8 * Math.PI * 2 - Math.PI / 2;
+        const scale = point % 2 === 0 ? 1 : 0.77;
+        const x = Math.cos(angle) * obstacle.radius * scale;
+        const y = Math.sin(angle) * obstacle.radius * scale;
+        if (point === 0) context.moveTo(x, y);
+        else context.lineTo(x, y);
+      }
+      context.closePath();
+      context.fill();
+      context.stroke();
+      context.fillStyle = "rgba(237, 247, 246, .82)";
+      context.beginPath();
+      context.moveTo(-obstacle.radius * 0.62, -obstacle.radius * 0.32);
+      context.lineTo(-obstacle.radius * 0.08, -obstacle.radius);
+      context.lineTo(obstacle.radius * 0.5, -obstacle.radius * 0.35);
+      context.lineTo(obstacle.radius * 0.07, -obstacle.radius * 0.49);
+      context.closePath();
+      context.fill();
+      context.restore();
     });
   }
 
@@ -1240,6 +1571,10 @@
       ? Math.sin(elapsedTime * 2.8) * 1.5
       : 0;
     context.translate(player.x + vibration * 0.45, player.y + hover + vibration);
+    if (player.flightMode === "landing") {
+      const progress = clamp(player.phaseTime / 0.28, 0, 1);
+      context.scale(1, 1 - Math.sin(progress * Math.PI) * 0.045);
+    }
     context.rotate(player.tilt);
 
     drawExhaust();
@@ -1615,7 +1950,7 @@
     const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
     if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(event.key)) event.preventDefault();
     if (key === "p" && !event.repeat) togglePause();
-    if (event.key === "Enter" && gameState !== "playing") startGame();
+    if (event.key === "Enter" && gameState !== "playing") handleStartAction();
     keys.add(key);
   });
   window.addEventListener("keyup", (event) => {
@@ -1623,10 +1958,12 @@
     keys.delete(key);
   });
   window.addEventListener("blur", () => keys.clear());
-  startButton.addEventListener("click", startGame);
+  startButton.addEventListener("click", handleStartAction);
+  secondaryButton.addEventListener("click", startGame);
   pauseButton.addEventListener("click", togglePause);
 
   resizeCanvas();
+  updateLevelPresentation();
   updateHud();
   requestAnimationFrame(animationLoop);
 })();
