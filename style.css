@@ -31,7 +31,7 @@ button { font: inherit; }
 
 .game-layout { display: grid; grid-template-columns: minmax(0, 1fr) 272px; gap: 30px; align-items: center; padding: 46px 0 36px; }
 .game-column { min-width: 0; }
-.game-frame { position: relative; overflow: hidden; aspect-ratio: 1.56; border: 1px solid rgba(176, 202, 220, .2); border-radius: 12px; background: #9dc9d3; box-shadow: 0 26px 75px rgba(0, 0, 0, .28); }
+.game-frame { position: relative; overflow: hidden; aspect-ratio: 1.56; border: 1px solid rgba(176, 202, 220, .2); border-radius: 12px; background: linear-gradient(180deg, #4b9fd2, #c8e1d9 72%, #f5e2bd); box-shadow: 0 26px 75px rgba(0, 0, 0, .28); }
 #game-canvas { display: block; width: 100%; height: 100%; }
 .hud { position: absolute; z-index: 1; top: 17px; left: 17px; right: 17px; display: flex; align-items: center; gap: 9px; pointer-events: none; }
 .hud-chip, .icon-button { height: 38px; border: 1px solid rgba(255,255,255,.21); background: rgba(15, 31, 44, .68); box-shadow: 0 4px 18px rgba(17,35,46,.13); backdrop-filter: blur(9px); }
@@ -41,7 +41,7 @@ button { font: inherit; }
 .lives-chip strong { color: #ff9a88; letter-spacing: 1px; }
 .icon-button { width: 38px; margin-left: auto; border-radius: 7px; color: white; font-size: 15px; pointer-events: auto; cursor: pointer; }
 .icon-button:hover { background: rgba(34, 57, 68, .9); }
-.game-overlay { position: absolute; inset: 0; display: grid; place-items: center; padding: 25px; background: rgba(13, 30, 42, .37); backdrop-filter: blur(3px); transition: opacity .2s ease; }
+.game-overlay { position: absolute; inset: 0; display: grid; place-items: center; padding: 25px; background: rgba(13, 30, 42, .15); backdrop-filter: blur(1px); transition: opacity .2s ease; }
 .game-overlay.is-hidden { opacity: 0; visibility: hidden; pointer-events: none; }
 .overlay-card { width: min(440px, 100%); padding: 32px 34px 27px; border: 1px solid rgba(235,246,247,.25); border-radius: 13px; background: rgba(19, 38, 51, .88); text-align: center; box-shadow: 0 18px 55px rgba(7,19,27,.28); }
 .eyebrow { color: #90d9bd; font-size: 9px; font-weight: 500; letter-spacing: 1.5px; }

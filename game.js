@@ -192,9 +192,11 @@
 
   function render() {
     drawSky();
+    drawMountains();
+    drawHills();
+    drawForestBand();
     context.save();
     context.translate(-cameraX, 0);
-    drawMountains();
     drawGround();
     drawRescueSites();
     drawBirds();
@@ -204,10 +206,10 @@
 
   function drawSky() {
     const sky = context.createLinearGradient(0, 0, 0, height);
-    sky.addColorStop(0, "#75aec9");
-    sky.addColorStop(0.38, "#a9ced1");
-    sky.addColorStop(0.76, "#d5ded0");
-    sky.addColorStop(1, "#f1dfbd");
+    sky.addColorStop(0, "#4b9fd2");
+    sky.addColorStop(0.34, "#83c2dc");
+    sky.addColorStop(0.72, "#c8e1d9");
+    sky.addColorStop(1, "#f5e2bd");
     context.fillStyle = sky;
     context.fillRect(0, 0, width, height);
 
@@ -252,8 +254,8 @@
       const speed = 5 + (i % 4) * 1.4;
       const cloudX = ((baseX + ambientTime * speed - cameraX * 0.08 + 70) % cloudSpan + cloudSpan) % cloudSpan - 70;
       const cloudY = height * (0.105 + (i % 4) * 0.075);
-      const scale = 0.48 + (i % 4) * 0.13;
-      drawCloud(cloudX, cloudY, scale, 0.42 + (i % 3) * 0.08);
+      const scale = 0.62 + (i % 4) * 0.15;
+      drawCloud(cloudX, cloudY, scale, 0.62 + (i % 3) * 0.09);
     }
   }
 
@@ -278,9 +280,9 @@
   }
 
   function drawMountains() {
-    drawRidge("#95b8b2", height * 0.61, 110, 0.16, 0.8);
-    drawRidge("#718f83", height * 0.70, 145, 0.31, 2.3);
-    drawRidge("#637a69", height * 0.78, 105, 0.47, 4.1);
+    drawRidge("#a9cad2", height * 0.65, height * 0.42, 0.1, 0.8);
+    drawRidge("#829f9f", height * 0.72, height * 0.38, 0.18, 2.3);
+    drawRidge("#698c83", height * 0.79, height * 0.28, 0.28, 4.1);
   }
 
   function drawRidge(color, baseline, peak, parallax, seed) {
@@ -289,46 +291,119 @@
     context.beginPath();
     context.moveTo(0, height);
     context.lineTo(0, baseline);
-    for (let x = -180; x <= width + 200; x += 38) {
+    for (let x = 0; x <= width + 20; x += 18) {
       const worldX = x + offset;
-      const wave = Math.sin(worldX * 0.003 + seed) * peak * 0.45
-        + Math.sin(worldX * 0.008 + seed * 2) * peak * 0.14;
-      context.lineTo(x, baseline - peak * 0.48 - wave);
+      const peaks = Math.pow(Math.max(0, Math.sin(worldX * 0.004 + seed)), 1.7);
+      const ridges = Math.sin(worldX * 0.009 + seed * 2) * peak * 0.08;
+      const y = baseline - peaks * peak * 0.62 + ridges;
+      context.lineTo(x, y);
     }
     context.lineTo(width, height);
     context.closePath();
     context.fill();
   }
 
-  function drawGround() {
-    context.fillStyle = "#526c53";
-    context.fillRect(0, groundY(), WORLD_WIDTH, height - groundY());
-    context.fillStyle = "#71815b";
-    context.fillRect(0, groundY(), WORLD_WIDTH, 8);
-    context.fillStyle = "rgba(226, 218, 172, .38)";
-    for (let x = 14; x < WORLD_WIDTH; x += 42) {
-      const y = groundY() + 16 + (Math.sin(x * 12.4) + 1) * 5;
-      context.fillRect(x, y, 15, 2);
-    }
-
-    for (let x = 80; x < WORLD_WIDTH; x += 360) drawPine(x, groundY() - 6, 0.75 + (x % 3) * 0.08);
+  function drawHills() {
+    drawHill("#9cc77d", height * 0.82, height * 0.045, 0.39, 0.7);
+    drawHill("#77ad68", height * 0.87, height * 0.035, 0.58, 2.1);
   }
 
-  function drawPine(x, y, scale) {
-    context.fillStyle = "#496557";
-    context.fillRect(x - 2 * scale, y - 17 * scale, 4 * scale, 18 * scale);
+  function drawHill(color, baseline, amplitude, parallax, seed) {
+    context.fillStyle = color;
     context.beginPath();
-    context.moveTo(x, y - 50 * scale);
-    context.lineTo(x - 16 * scale, y - 18 * scale);
-    context.lineTo(x + 16 * scale, y - 18 * scale);
+    context.moveTo(0, height);
+    context.lineTo(0, baseline);
+    for (let x = 0; x <= width + 20; x += 12) {
+      const worldX = x + cameraX * parallax;
+      const curve = Math.sin(worldX * 0.004 + seed) * amplitude
+        + Math.sin(worldX * 0.009 + seed * 1.8) * amplitude * 0.26;
+      context.lineTo(x, baseline + curve);
+    }
+    context.lineTo(width, height);
     context.closePath();
     context.fill();
+  }
+
+  function drawForestBand() {
+    const parallax = 0.72;
+    const spacing = 37;
+    const firstTree = Math.floor(cameraX * parallax / spacing) - 2;
+    const lastTree = firstTree + Math.ceil(width / spacing) + 4;
+    for (let index = firstTree; index <= lastTree; index += 1) {
+      const worldX = index * spacing;
+      const screenX = worldX - cameraX * parallax;
+      const variation = ((index % 5) + 5) % 5;
+      const scale = 0.48 + variation * 0.075;
+      const baseY = height * 0.885 + Math.sin(worldX * 0.009) * height * 0.012;
+      drawPine(screenX, baseY, scale, variation);
+    }
+  }
+
+  function drawGround() {
+    const grass = context.createLinearGradient(0, groundY(), 0, height);
+    grass.addColorStop(0, "#689353");
+    grass.addColorStop(0.22, "#557e48");
+    grass.addColorStop(1, "#385d42");
+    context.fillStyle = grass;
+    context.fillRect(0, groundY(), WORLD_WIDTH, height - groundY());
+    context.fillStyle = "#9bbd68";
+    context.fillRect(0, groundY(), WORLD_WIDTH, 5);
+    context.fillStyle = "rgba(222, 232, 161, .52)";
+    for (let x = 14; x < WORLD_WIDTH; x += 29) {
+      const y = groundY() + 13 + (Math.sin(x * 12.4) + 1) * 7;
+      context.fillRect(x, y, 2 + (x % 3), 2);
+    }
+
+    for (let x = 35; x < WORLD_WIDTH; x += 92) {
+      const survivorNearby = SURVIVOR_STARTS.some((siteX) => Math.abs(siteX - x) < 91);
+      if (survivorNearby) continue;
+      const variation = Math.floor(x / 92) % 5;
+      drawPine(x, groundY() + 3, 0.86 + variation * 0.075, variation);
+    }
+  }
+
+  function drawPine(x, y, scale, variation = 0) {
+    const shades = ["#326b58", "#39775a", "#2f634f", "#43805c", "#355f50"];
+    const foliage = shades[((variation % shades.length) + shades.length) % shades.length];
+    const heightScale = 62 * scale;
+    const crownGradient = context.createLinearGradient(x - 24 * scale, y - heightScale, x + 24 * scale, y);
+    crownGradient.addColorStop(0, "#78a96c");
+    crownGradient.addColorStop(0.28, foliage);
+    crownGradient.addColorStop(1, "#244e48");
+
+    context.fillStyle = "rgba(35, 67, 45, .2)";
     context.beginPath();
-    context.moveTo(x, y - 38 * scale);
-    context.lineTo(x - 19 * scale, y - 9 * scale);
-    context.lineTo(x + 19 * scale, y - 9 * scale);
+    context.ellipse(x + 3 * scale, y, 20 * scale, 4 * scale, 0, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = "#765c43";
+    context.fillRect(x - 2 * scale, y - 16 * scale, 4 * scale, 17 * scale);
+
+    context.fillStyle = crownGradient;
+    context.beginPath();
+    context.moveTo(x, y - heightScale);
+    context.lineTo(x - 17 * scale, y - heightScale * 0.55);
+    context.lineTo(x - 10 * scale, y - heightScale * 0.57);
+    context.lineTo(x - 24 * scale, y - heightScale * 0.24);
+    context.lineTo(x - 12 * scale, y - heightScale * 0.28);
+    context.lineTo(x - 28 * scale, y - heightScale * 0.04);
+    context.lineTo(x + 28 * scale, y - heightScale * 0.04);
+    context.lineTo(x + 12 * scale, y - heightScale * 0.28);
+    context.lineTo(x + 24 * scale, y - heightScale * 0.24);
+    context.lineTo(x + 10 * scale, y - heightScale * 0.57);
+    context.lineTo(x + 17 * scale, y - heightScale * 0.55);
     context.closePath();
     context.fill();
+
+    context.strokeStyle = "rgba(171, 209, 127, .46)";
+    context.lineWidth = Math.max(1, 1.2 * scale);
+    context.beginPath();
+    context.moveTo(x, y - heightScale * 0.84);
+    context.lineTo(x - 9 * scale, y - heightScale * 0.59);
+    context.moveTo(x - 1 * scale, y - heightScale * 0.48);
+    context.lineTo(x - 15 * scale, y - heightScale * 0.26);
+    context.moveTo(x + 2 * scale, y - heightScale * 0.32);
+    context.lineTo(x + 16 * scale, y - heightScale * 0.12);
+    context.stroke();
   }
 
   function drawRescueSites() {
