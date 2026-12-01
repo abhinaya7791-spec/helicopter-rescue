@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#101d30">
-    <title>helicopter rescue</title>
+    <title>Helicopter Rescue</title>
     <link rel="stylesheet" href="style.css">
   </head>
   <body>
@@ -14,7 +14,10 @@
           <span class="brand-mark" aria-hidden="true">✦</span>
           <span>HELICOPTER <strong>RESCUE</strong></span>
         </a>
-        <div class="topbar-note"><span class="status-dot"></span> <span id="level-label">LEVEL 1 · TRAINING VALLEY</span></div>
+        <div class="topbar-actions">
+          <div class="topbar-note"><span class="status-dot"></span> <span id="level-label">LEVEL 1 · TRAINING VALLEY</span></div>
+          <button id="mute-button" class="sound-button" type="button" aria-pressed="false" aria-label="Turn sound on">SOUND OFF</button>
+        </div>
       </header>
 
       <section class="game-layout" aria-label="Helicopter Rescue game">
@@ -28,16 +31,108 @@
               <div id="timer-chip" class="hud-chip timer-chip"><span class="hud-label">TIME</span><strong id="timer-count">05:00</strong></div>
               <button id="pause-button" class="icon-button" type="button" aria-label="Pause game">Ⅱ</button>
             </div>
-            <div id="game-overlay" class="game-overlay">
-              <div class="overlay-card">
-                <span id="overlay-eyebrow" class="eyebrow">LEVEL 1 · TRAINING MISSION</span>
-                <h1 id="overlay-title">Level 1: Rescue Training</h1>
-                <p id="overlay-message">Rescue survivors and land safely.</p>
-                <p id="final-score" class="final-score" hidden></p>
-                <button id="start-button" class="primary-button" type="button">START LEVEL 1 <span aria-hidden="true">↗</span></button>
-                <button id="secondary-button" class="secondary-button" type="button" hidden>REPLAY LEVEL 1</button>
-                <p class="overlay-hint">Fly with <kbd>WASD</kbd> or <kbd>↑ ↓ ← →</kbd> · Hold <kbd>SPACE</kbd> to rescue · Descend gently onto BASE</p>
-              </div>
+            <div id="game-overlay" class="game-overlay" data-screen="title" role="dialog" aria-modal="true" aria-label="Helicopter Rescue menu">
+              <section class="overlay-card screen-panel title-screen" data-panel="title">
+                <span class="eyebrow">VALLEY AIR RESCUE · EMERGENCY UNIT</span>
+                <div class="title-emblem" aria-hidden="true"><span>✦</span><i></i></div>
+                <h1 class="game-title" tabindex="-1">HELICOPTER <strong>RESCUE</strong></h1>
+                <p>Every second counts. Fly into danger, bring everyone home.</p>
+                <div class="screen-actions">
+                  <button id="title-start-button" class="primary-button" type="button">START GAME <span aria-hidden="true">↗</span></button>
+                  <button id="how-to-button" class="secondary-button" type="button">HOW TO PLAY</button>
+                  <button id="level-select-open" class="secondary-button" type="button">LEVEL SELECT</button>
+                </div>
+                <p class="overlay-hint">A rescue mission is ready when you are.</p>
+              </section>
+
+              <section class="overlay-card screen-panel" data-panel="instructions" hidden>
+                <span class="eyebrow">FLIGHT MANUAL · QUICK BRIEFING</span>
+                <h1 tabindex="-1">How to play</h1>
+                <div class="instruction-list">
+                  <p><kbd>←</kbd> <kbd>→</kbd> <span>Steer horizontally; use <kbd>↑</kbd> to climb.</span></p>
+                  <p><kbd>↓</kbd> <span>Descend gently. Slow down before touching a pad.</span></p>
+                  <p><kbd>SPACE</kbd> <span>Hold while near a survivor to lower the winch and extract them.</span></p>
+                  <p><span class="instruction-icon">✦</span><span>Land centered on BASE with low horizontal and vertical speed. Skids must touch the pad safely.</span></p>
+                </div>
+                <div class="mission-briefs">
+                  <div><strong>LEVEL 1 · TRAINING VALLEY</strong><span>Rescue five hikers, then return to BASE and land safely.</span></div>
+                  <div><strong>LEVEL 2 · MOUNTAIN RESCUE</strong><span>Rescue five climbers, avoid moving rockfalls, and beat the four-minute timer.</span></div>
+                </div>
+                <button id="instructions-back" class="secondary-button" type="button">BACK TO MAIN MENU</button>
+              </section>
+
+              <section class="overlay-card screen-panel" data-panel="level-select" hidden>
+                <span class="eyebrow">CHOOSE YOUR MISSION</span>
+                <h1 tabindex="-1">Select a level</h1>
+                <div class="level-cards">
+                  <button id="select-level-one" class="level-card" type="button">
+                    <span class="level-number">01</span><strong>TRAINING VALLEY</strong>
+                    <small>Five hikers · Gentle hazards · 05:00</small>
+                  </button>
+                  <button id="select-level-two" class="level-card" type="button">
+                    <span class="level-number">02</span><strong>MOUNTAIN RESCUE</strong>
+                    <small>Five climbers · Moving rockfalls · 04:00</small>
+                  </button>
+                </div>
+                <button id="level-select-back" class="secondary-button" type="button">BACK TO MAIN MENU</button>
+              </section>
+
+              <section class="overlay-card screen-panel" data-panel="level-intro" hidden>
+                <span id="intro-eyebrow" class="eyebrow">LEVEL 1 · TRAINING MISSION</span>
+                <h1 id="intro-title" tabindex="-1">Rescue Training</h1>
+                <p id="intro-message">Rescue five hikers, then return to BASE and land safely.</p>
+                <div class="briefing-objectives">
+                  <span><b>01</b> Rescue all five survivors</span>
+                  <span><b>02</b> Land safely at BASE</span>
+                  <span id="intro-hazard"><b>03</b> Learn the controls at your own pace</span>
+                </div>
+                <button id="begin-level-button" class="primary-button" type="button">BEGIN LEVEL 1 <span aria-hidden="true">↗</span></button>
+                <button id="intro-menu-button" class="secondary-button" type="button">MAIN MENU</button>
+              </section>
+
+              <section class="overlay-card screen-panel" data-panel="pause" hidden>
+                <span class="eyebrow">FLIGHT CONTROL · PAUSED</span>
+                <h1 tabindex="-1">Mission paused</h1>
+                <p>Your aircraft and mission timer are on hold. Resume when you’re ready.</p>
+                <div class="screen-actions">
+                  <button id="resume-button" class="primary-button" type="button">RESUME FLIGHT <span aria-hidden="true">▶</span></button>
+                  <button id="pause-restart-button" class="secondary-button" type="button">RESTART LEVEL</button>
+                  <button id="pause-menu-button" class="secondary-button" type="button">MAIN MENU</button>
+                </div>
+              </section>
+
+              <section class="overlay-card screen-panel" data-panel="win" hidden>
+                <span id="win-eyebrow" class="eyebrow">MISSION ACCOMPLISHED</span>
+                <div class="success-burst" aria-hidden="true">✦</div>
+                <h1 id="win-title" tabindex="-1">Everyone is safe!</h1>
+                <p id="win-message">A perfect rescue. Welcome back to base.</p>
+                <div class="mission-summary">
+                  <span><small>FINAL SCORE</small><strong id="win-score">0</strong></span>
+                  <span><small>SURVIVORS</small><strong id="win-survivors">0 / 5</strong></span>
+                  <span><small>LANDING</small><strong id="win-landing">SAFE AT BASE</strong></span>
+                </div>
+                <div class="screen-actions">
+                  <button id="next-level-button" class="primary-button" type="button">NEXT LEVEL <span aria-hidden="true">↗</span></button>
+                  <button id="win-replay-button" class="secondary-button" type="button">REPLAY LEVEL</button>
+                  <button id="win-menu-button" class="secondary-button" type="button">MAIN MENU</button>
+                </div>
+              </section>
+
+              <section class="overlay-card screen-panel" data-panel="gameover" hidden>
+                <span class="eyebrow danger-eyebrow">MISSION FAILED · CREW DEBRIEF</span>
+                <div class="failure-mark" aria-hidden="true">!</div>
+                <h1 id="gameover-title" tabindex="-1">Aircraft damaged</h1>
+                <p id="gameover-message">The mission has ended. Regroup and try again.</p>
+                <div class="mission-summary">
+                  <span><small>FINAL SCORE</small><strong id="gameover-score">0</strong></span>
+                  <span><small>SURVIVORS</small><strong id="gameover-survivors">0 / 5</strong></span>
+                  <span><small>PROGRESS</small><strong id="gameover-progress">0%</strong></span>
+                </div>
+                <div class="screen-actions">
+                  <button id="retry-button" class="primary-button" type="button">RETRY LEVEL <span aria-hidden="true">↻</span></button>
+                  <button id="gameover-menu-button" class="secondary-button" type="button">MAIN MENU</button>
+                </div>
+              </section>
             </div>
           </div>
           <div class="game-caption">

@@ -3,12 +3,27 @@
 
   const canvas = document.querySelector("#game-canvas");
   const context = canvas.getContext("2d");
+  const gameFrame = document.querySelector(".game-frame");
   const overlay = document.querySelector("#game-overlay");
-  const overlayTitle = document.querySelector("#overlay-title");
-  const overlayMessage = document.querySelector("#overlay-message");
-  const overlayEyebrow = document.querySelector("#overlay-eyebrow");
-  const startButton = document.querySelector("#start-button");
-  const secondaryButton = document.querySelector("#secondary-button");
+  const screenPanels = Array.from(document.querySelectorAll(".screen-panel"));
+  const titleStartButton = document.querySelector("#title-start-button");
+  const howToButton = document.querySelector("#how-to-button");
+  const levelSelectOpenButton = document.querySelector("#level-select-open");
+  const instructionsBackButton = document.querySelector("#instructions-back");
+  const levelSelectBackButton = document.querySelector("#level-select-back");
+  const selectLevelOneButton = document.querySelector("#select-level-one");
+  const selectLevelTwoButton = document.querySelector("#select-level-two");
+  const beginLevelButton = document.querySelector("#begin-level-button");
+  const introMenuButton = document.querySelector("#intro-menu-button");
+  const resumeButton = document.querySelector("#resume-button");
+  const pauseRestartButton = document.querySelector("#pause-restart-button");
+  const pauseMenuButton = document.querySelector("#pause-menu-button");
+  const nextLevelButton = document.querySelector("#next-level-button");
+  const winReplayButton = document.querySelector("#win-replay-button");
+  const winMenuButton = document.querySelector("#win-menu-button");
+  const retryButton = document.querySelector("#retry-button");
+  const gameoverMenuButton = document.querySelector("#gameover-menu-button");
+  const muteButton = document.querySelector("#mute-button");
   const pauseButton = document.querySelector("#pause-button");
   const rescuedCount = document.querySelector("#rescued-count");
   const healthCount = document.querySelector("#health-count");
@@ -21,7 +36,6 @@
   const objectiveRescueStatus = document.querySelector("#objective-rescue-status");
   const objectiveLand = document.querySelector("#objective-land");
   const objectiveLandStatus = document.querySelector("#objective-land-status");
-  const finalScore = document.querySelector("#final-score");
   const healthChip = document.querySelector("#health-chip");
   const scoreChip = document.querySelector("#score-chip");
   const timerChip = document.querySelector("#timer-chip");
@@ -33,6 +47,21 @@
   const missionCopy = document.querySelector("#mission-copy");
   const objectiveDetail = document.querySelector("#objective-detail");
   const safetyNote = document.querySelector("#safety-note");
+  const introEyebrow = document.querySelector("#intro-eyebrow");
+  const introTitle = document.querySelector("#intro-title");
+  const introMessage = document.querySelector("#intro-message");
+  const introHazard = document.querySelector("#intro-hazard");
+  const winEyebrow = document.querySelector("#win-eyebrow");
+  const winTitle = document.querySelector("#win-title");
+  const winMessage = document.querySelector("#win-message");
+  const winScore = document.querySelector("#win-score");
+  const winSurvivors = document.querySelector("#win-survivors");
+  const winLanding = document.querySelector("#win-landing");
+  const gameoverTitle = document.querySelector("#gameover-title");
+  const gameoverMessage = document.querySelector("#gameover-message");
+  const gameoverScore = document.querySelector("#gameover-score");
+  const gameoverSurvivors = document.querySelector("#gameover-survivors");
+  const gameoverProgress = document.querySelector("#gameover-progress");
 
   const GROUND_HEIGHT = 62;
   const MAX_HEALTH = 3;
@@ -128,13 +157,15 @@
   let score = 0;
   let missionTimeRemaining = level.timeLimit;
   let lastTimerDisplay = level.timeLimit;
-  let gameState = "ready";
+  let gameState = "menu";
   let player = createPlayer();
   let winch = createWinch();
   let rescueNotification = { text: "", tone: "success", time: 0 };
   let rescueParticles = [];
   let crashEffects = [];
   let scorePopups = [];
+  let soundEnabled = false;
+  let audioContext = null;
 
   function createSurvivors() {
     return level.survivorStarts.map((x, index) => ({
@@ -213,26 +244,47 @@
     return groundY() + (pad.surfaceOffset || 0);
   }
 
-  function setOverlay(title, message, buttonText, secondaryText = "") {
-    overlayTitle.textContent = title;
-    overlayMessage.textContent = message;
-    finalScore.hidden = true;
-    finalScore.textContent = "";
-    startButton.innerHTML = `${buttonText} <span aria-hidden="true">↗</span>`;
-    secondaryButton.textContent = secondaryText;
-    secondaryButton.hidden = !secondaryText;
+  function showScreen(screen) {
+    overlay.dataset.screen = screen;
+    const screenLabels = {
+      title: "Helicopter Rescue main menu",
+      instructions: "How to play instructions",
+      "level-select": "Choose a rescue level",
+      "level-intro": `Level ${currentLevel} mission briefing`,
+      pause: "Mission paused",
+      win: "Mission complete",
+      gameover: "Mission failed"
+    };
+    overlay.setAttribute("aria-label", screenLabels[screen] || "Helicopter Rescue");
+    screenPanels.forEach((panel) => {
+      panel.hidden = panel.dataset.panel !== screen;
+    });
     overlay.classList.remove("is-hidden");
+    overlay.classList.add("is-transitioning");
+    requestAnimationFrame(() => overlay.classList.remove("is-transitioning"));
+    const activePanel = screenPanels.find((panel) => panel.dataset.panel === screen);
+    if (activePanel) {
+      const heading = activePanel.querySelector("h1");
+      if (heading) heading.focus({ preventScroll: true });
+    }
   }
 
-  function startGame() {
-    if (gameState === "paused") {
-      gameState = "playing";
-      overlay.classList.add("is-hidden");
-      return;
-    }
+  function hideScreen() {
+    overlay.classList.add("is-hidden");
+  }
+
+  function updatePauseButton() {
+    const canPause = gameState === "playing" || gameState === "paused";
+    gameFrame.classList.toggle("is-paused", gameState === "paused");
+    pauseButton.disabled = !canPause;
+    pauseButton.textContent = gameState === "paused" ? "▶" : "Ⅱ";
+    pauseButton.setAttribute("aria-label", gameState === "paused" ? "Resume game" : "Pause game");
+  }
+
+  function resetMission(takeoff) {
     configureLevel();
     keys.clear();
-    player = createPlayer(true);
+    player = createPlayer(takeoff);
     winch = createWinch();
     rescueNotification = { text: "", tone: "success", time: 0 };
     rescueParticles = [];
@@ -242,42 +294,132 @@
     rescued = 0;
     health = MAX_HEALTH;
     score = 0;
-    scorePopups = [];
     missionTimeRemaining = level.timeLimit;
     lastTimerDisplay = level.timeLimit;
     elapsedTime = 0;
+  }
+
+  function startGame() {
+    resetMission(true);
     gameState = "playing";
     updateHud();
-    overlay.classList.add("is-hidden");
+    updatePauseButton();
+    hideScreen();
+    spawnLandingDust(player.x, getPadSurfaceY(level.pads[0]));
+    playSound("takeoff");
   }
 
   function enterLevelTwoIntro() {
     currentLevel = 2;
-    configureLevel();
-    player = createPlayer();
-    rescued = 0;
-    health = MAX_HEALTH;
-    score = 0;
-    missionTimeRemaining = level.timeLimit;
-    lastTimerDisplay = level.timeLimit;
-    cameraX = 0;
-    gameState = "level2-intro";
+    resetMission(false);
+    gameState = "level-intro";
     updateLevelPresentation();
     updateHud();
-    setOverlay(
-      "LEVEL 2 · MOUNTAIN RESCUE",
-      "Rescue all five climbers, avoid moving rockfalls, and land safely at BASE within 04:00.",
-      "BEGIN LEVEL 2"
-    );
+    showLevelIntro();
+  }
+
+  function selectLevel(levelNumber) {
+    if (!Object.prototype.hasOwnProperty.call(LEVELS, levelNumber)) return;
+    currentLevel = levelNumber;
+    resetMission(false);
+    gameState = "level-intro";
+    updateLevelPresentation();
+    updateHud();
+    showLevelIntro();
+  }
+
+  function showLevelIntro() {
+    gameState = "level-intro";
+    introEyebrow.textContent = currentLevel === 1
+      ? "LEVEL 1 · TRAINING MISSION"
+      : "LEVEL 2 · MOUNTAIN RESCUE";
+    introTitle.textContent = currentLevel === 1 ? "Rescue Training" : "Mountain emergency";
+    introMessage.textContent = currentLevel === 1
+      ? "Rescue five hikers, then return to BASE and land safely."
+      : "Rescue five climbers, avoid moving rockfalls, and return to BASE before the four-minute countdown ends.";
+    introHazard.innerHTML = currentLevel === 1
+      ? "<b>03</b> Learn the controls at your own pace"
+      : "<b>03</b> Beat the four-minute countdown";
+    beginLevelButton.innerHTML = `BEGIN LEVEL ${currentLevel} <span aria-hidden="true">↗</span>`;
+    showScreen("level-intro");
+    updatePauseButton();
     render();
   }
 
-  function handleStartAction() {
-    if (gameState === "won" && currentLevel === 1) {
+  function startSelectedLevel() {
+    if (currentLevel === 2) {
       enterLevelTwoIntro();
+    } else {
+      startGame();
+    }
+  }
+
+  function showMainMenu() {
+    keys.clear();
+    player = createPlayer();
+    winch = createWinch();
+    cameraX = 0;
+    gameState = "menu";
+    updatePauseButton();
+    updateHud();
+    showScreen("title");
+  }
+
+  function resumeGame() {
+    if (gameState !== "paused") return;
+    keys.clear();
+    gameState = "playing";
+    hideScreen();
+    updatePauseButton();
+    pauseButton.focus({ preventScroll: true });
+  }
+
+  function toggleSound() {
+    const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextConstructor) {
+      muteButton.disabled = true;
+      muteButton.textContent = "AUDIO UNAVAILABLE";
+      muteButton.setAttribute("aria-label", "Audio is not supported in this browser");
       return;
     }
-    startGame();
+    soundEnabled = !soundEnabled;
+    if (soundEnabled) {
+      if (!audioContext) audioContext = new AudioContextConstructor();
+      if (audioContext.state === "suspended") audioContext.resume();
+    } else if (audioContext && audioContext.state === "running") {
+      audioContext.suspend();
+    }
+    muteButton.textContent = soundEnabled ? "SOUND ON" : "SOUND OFF";
+    muteButton.setAttribute("aria-pressed", String(soundEnabled));
+    muteButton.setAttribute("aria-label", soundEnabled ? "Mute sound" : "Turn sound on");
+  }
+
+  function playSound(effect) {
+    if (!soundEnabled || !audioContext) return;
+    const notes = {
+      takeoff: [360, 520],
+      rescue: [660, 880],
+      landing: [440, 660, 880],
+      warning: [300, 225],
+      impact: [190, 130],
+      complete: [660, 880, 1040, 1320]
+    }[effect];
+    if (!notes) return;
+
+    notes.forEach((frequency, index) => {
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      const startAt = audioContext.currentTime + index * 0.095;
+      oscillator.type = effect === "impact" ? "triangle" : "sine";
+      oscillator.frequency.setValueAtTime(frequency, startAt);
+      gain.gain.setValueAtTime(0.0001, startAt);
+      gain.gain.exponentialRampToValueAtTime(0.07, startAt + 0.014);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startAt + 0.13);
+      oscillator.connect(gain);
+      gain.connect(audioContext.destination);
+      oscillator.start(startAt);
+      oscillator.stop(startAt + 0.14);
+    });
   }
 
   function updateLevelPresentation() {
@@ -287,7 +429,6 @@
     missionEyebrow.textContent = currentLevel === 1
       ? "LEVEL 1 · TRAINING MISSION"
       : "LEVEL 2 · MOUNTAIN RESCUE";
-    overlayEyebrow.textContent = missionEyebrow.textContent;
     missionHeading.textContent = currentLevel === 1
       ? "Rescue survivors and land safely."
       : "Rescue the climbers. Beat the storm.";
@@ -308,12 +449,12 @@
   function togglePause() {
     if (gameState === "playing") {
       gameState = "paused";
-      setOverlay("flight paused", "Take a breather. Your rescue mission will be right here.", "RESUME FLIGHT");
+      keys.clear();
+      showScreen("pause");
     } else if (gameState === "paused") {
-      startGame();
+      resumeGame();
     }
-    pauseButton.textContent = gameState === "paused" ? "▶" : "Ⅱ";
-    pauseButton.setAttribute("aria-label", gameState === "paused" ? "Resume game" : "Pause game");
+    updatePauseButton();
   }
 
   function updateHud() {
@@ -344,8 +485,8 @@
   }
 
   function syncHudWarnings() {
-    const lowHealth = health <= 1 && gameState !== "won" && gameState !== "lost";
-    const lowTime = missionTimeRemaining <= 60 && gameState !== "won" && gameState !== "lost";
+    const lowHealth = health <= 1 && gameState === "playing";
+    const lowTime = missionTimeRemaining <= 60 && gameState === "playing";
     healthChip.classList.toggle("is-warning", lowHealth);
     timerChip.classList.toggle("is-warning", lowTime);
     timerChip.classList.toggle("is-critical", lowTime && missionTimeRemaining <= 15);
@@ -393,23 +534,33 @@
     }
     gameState = "won";
     updateHud();
-    setOverlay(
-      `LEVEL ${currentLevel} COMPLETE!`,
-      currentLevel === 1
-        ? "All five survivors are safe, and you landed safely at the BASE pad."
-        : "All five climbers are safe, and you landed safely at the mountain BASE.",
-      currentLevel === 1 ? "CONTINUE TO LEVEL 2" : "REPLAY LEVEL 2",
-      currentLevel === 1 ? "REPLAY LEVEL 1" : ""
-    );
-    finalScore.textContent = `FINAL SCORE ${score.toLocaleString("en-US")}  ·  MISSION +${COMPLETION_POINTS}  ·  TIME +${timeBonus.toLocaleString("en-US")}`;
-    finalScore.hidden = false;
+    winEyebrow.textContent = currentLevel === 2 ? "SUMMIT SECURED · MISSION ACCOMPLISHED" : "MISSION ACCOMPLISHED";
+    winTitle.textContent = currentLevel === 2 ? "Mountain rescue complete!" : "Everyone is safe!";
+    winMessage.textContent = currentLevel === 2
+      ? "Every climber is home. You conquered the mountain rescue."
+      : "A perfect rescue. Everyone is back at base.";
+    winScore.textContent = score.toLocaleString("en-US");
+    winSurvivors.textContent = `${rescued} / ${survivors.length}`;
+    winLanding.textContent = "SAFE AT BASE";
+    nextLevelButton.hidden = currentLevel !== 1;
+    winReplayButton.textContent = `REPLAY LEVEL ${currentLevel}`;
+    updatePauseButton();
+    showScreen("win");
+    playSound("complete");
   }
 
   function failMission(message) {
     if (gameState !== "playing") return;
     gameState = "lost";
     updateHud();
-    setOverlay(`LEVEL ${currentLevel} FAILED`, message, `RESTART LEVEL ${currentLevel}`);
+    gameoverTitle.textContent = health === 0 ? "Aircraft damaged" : "Time ran out";
+    gameoverMessage.textContent = message;
+    gameoverScore.textContent = score.toLocaleString("en-US");
+    gameoverSurvivors.textContent = `${rescued} / ${survivors.length}`;
+    gameoverProgress.textContent = progressLabel.textContent;
+    retryButton.innerHTML = `RETRY LEVEL ${currentLevel} <span aria-hidden="true">↻</span>`;
+    updatePauseButton();
+    showScreen("gameover");
   }
 
   function showGameMessage(text, tone, duration) {
@@ -419,7 +570,7 @@
   function animationLoop(timestamp) {
     const delta = previousTime ? Math.min((timestamp - previousTime) / 1000, 0.035) : 0;
     previousTime = timestamp;
-    ambientTime += delta;
+    if (gameState !== "paused") ambientTime += delta;
     if (gameState === "playing") {
       elapsedTime += delta;
       update(delta);
@@ -437,9 +588,14 @@
     missionTimeRemaining = Math.max(0, missionTimeRemaining - delta);
     const timerSecond = Math.ceil(missionTimeRemaining);
     if (timerSecond !== lastTimerDisplay) {
+      const previousTimerDisplay = lastTimerDisplay;
       lastTimerDisplay = timerSecond;
       timerCount.textContent = formatTime(missionTimeRemaining);
       syncHudWarnings();
+      if ((previousTimerDisplay >= 60 && timerSecond < 60)
+        || (previousTimerDisplay > 15 && timerSecond <= 15)) {
+        playSound("warning");
+      }
     }
     if (missionTimeRemaining === 0) {
       failMission(`Time is up. Restart Level ${currentLevel} and try again.`);
@@ -556,8 +712,10 @@
       player.vx = 0;
       player.vy = 0;
       player.tilt = 0;
+      spawnLandingDust(player.x, contact.surfaceY);
       showGameMessage("SAFE LANDING", "success", 1.8);
       awardPoints(SAFE_LANDING_POINTS, player.x, player.y, "SAFE LANDING");
+      playSound("landing");
       if (pad === level.pads[0] && rescued === survivors.length) {
         completeMission();
       } else if (rescued === survivors.length) {
@@ -666,6 +824,7 @@
           target.rescued = true;
           rescued += 1;
           awardPoints(RESCUE_POINTS, player.x, player.y, "RESCUE");
+          playSound("rescue");
           spawnRescueBurst();
           showGameMessage(
             rescued === survivors.length ? "RESCUE COMPLETE" : "SURVIVOR RESCUED!",
@@ -695,6 +854,23 @@
         vy: Math.sin(angle) * speed - 16,
         life: 0.68 + (index % 3) * 0.08,
         maxLife: 0.84,
+        color: colors[index % colors.length]
+      });
+    }
+  }
+
+  function spawnLandingDust(x, y) {
+    const colors = ["rgba(250,248,229,.78)", "rgba(211,224,208,.72)", "rgba(171,190,173,.58)"];
+    for (let index = 0; index < 14; index += 1) {
+      const side = index % 2 === 0 ? -1 : 1;
+      const speed = 26 + (index % 5) * 8;
+      rescueParticles.push({
+        x,
+        y: y - 3,
+        vx: side * speed,
+        vy: -18 - (index % 4) * 7,
+        life: 0.42 + (index % 3) * 0.07,
+        maxLife: 0.56,
         color: colors[index % colors.length]
       });
     }
@@ -785,6 +961,7 @@
     health = Math.max(0, health - 1);
     awardPoints(-COLLISION_PENALTY, impactX, impactY, "COLLISION");
     updateHud();
+    playSound("impact");
     player.invulnerable = 1.7;
     player.vx = player.x <= impactX ? -120 : 120;
     player.vy = -95;
@@ -1651,15 +1828,16 @@
 
   function drawBirds() {
     birds.forEach((bird) => {
-      const y = bird.y + Math.sin(bird.phase) * 7;
+      const phase = gameState === "playing" ? bird.phase : ambientTime * 4 + bird.phase;
+      const y = bird.y + Math.sin(phase) * 7;
       const x = bird.x;
       context.strokeStyle = "#374856";
       context.lineWidth = 3;
       context.lineCap = "round";
       context.beginPath();
       context.moveTo(x - 12, y);
-      context.quadraticCurveTo(x - 4, y - 9 - Math.sin(bird.phase * 2) * 4, x, y);
-      context.quadraticCurveTo(x + 5, y - 8 - Math.sin(bird.phase * 2) * 4, x + 13, y + 1);
+      context.quadraticCurveTo(x - 4, y - 9 - Math.sin(phase * 2) * 4, x, y);
+      context.quadraticCurveTo(x + 5, y - 8 - Math.sin(phase * 2) * 4, x + 13, y + 1);
       context.stroke();
     });
   }
@@ -1667,13 +1845,15 @@
   function drawHelicopter() {
     if (player.invulnerable > 0 && Math.floor(elapsedTime * 12) % 2 === 0) return;
     context.save();
-    const activeFlight = gameState === "playing" && player.flightMode !== "landed";
+    const previewFlight = ["menu", "instructions", "level-select", "level-intro"].includes(gameState);
+    const activeFlight = (gameState === "playing" && player.flightMode !== "landed") || previewFlight;
+    const visualTime = gameState === "playing" ? elapsedTime : ambientTime;
     const speed = clamp((Math.abs(player.vx) + Math.abs(player.vy)) / 230, 0, 1);
     const vibration = activeFlight
-      ? (Math.sin(elapsedTime * 47) + Math.sin(elapsedTime * 69) * 0.35) * (0.18 + speed * 0.2)
+      ? (Math.sin(visualTime * 47) + Math.sin(visualTime * 69) * 0.35) * (previewFlight ? 0.12 : 0.18 + speed * 0.2)
       : 0;
     const hover = activeFlight && player.flightMode === "flying"
-      ? Math.sin(elapsedTime * 2.8) * 1.5
+      ? Math.sin(visualTime * 2.8) * 1.5
       : 0;
     context.translate(player.x + vibration * 0.45, player.y + hover + vibration);
     if (player.flightMode === "landing") {
@@ -1795,11 +1975,13 @@
   }
 
   function drawExhaust() {
-    if (gameState !== "playing" || player.flightMode === "landed") return;
+    const previewFlight = ["menu", "instructions", "level-select", "level-intro"].includes(gameState);
+    if ((!previewFlight && gameState !== "playing") || player.flightMode === "landed") return;
+    const visualTime = gameState === "playing" ? elapsedTime : ambientTime;
     for (let index = 0; index < 3; index += 1) {
-      const phase = (elapsedTime * 1.35 + index / 3) % 1;
+      const phase = (visualTime * 1.35 + index / 3) % 1;
       const x = -34 - phase * 17;
-      const y = 5 + Math.sin(elapsedTime * 8 + index * 2.1) * 1.8;
+      const y = 5 + Math.sin(visualTime * 8 + index * 2.1) * 1.8;
       const radius = 1.6 + phase * 2.7;
       const alpha = (1 - phase) * 0.32;
       const puff = context.createRadialGradient(x, y, 0, x, y, radius);
@@ -1813,7 +1995,7 @@
     }
 
     if (player.flightMode === "takeoff") {
-      context.fillStyle = `rgba(255, 171, 83, ${0.35 + Math.sin(elapsedTime * 24) * 0.12})`;
+      context.fillStyle = `rgba(255, 171, 83, ${0.35 + Math.sin(visualTime * 24) * 0.12})`;
       context.beginPath();
       context.arc(-35, 1, 1.5, 0, Math.PI * 2);
       context.fill();
@@ -1979,7 +2161,7 @@
   function drawTailRotor() {
     context.save();
     context.translate(-59, -6);
-    context.rotate(elapsedTime * 48);
+    context.rotate((gameState === "playing" ? elapsedTime : ambientTime) * 48);
     context.fillStyle = "rgba(255,255,255,.85)";
     context.strokeStyle = "#263b4a";
     context.lineWidth = 1;
@@ -2009,7 +2191,7 @@
     context.beginPath();
     context.ellipse(0, 0, 49, 5.5, 0, 0, Math.PI * 2);
     context.fill();
-    context.rotate(elapsedTime * 36);
+    context.rotate((gameState === "playing" ? elapsedTime : ambientTime) * 36);
     context.fillStyle = "#edf3ef";
     context.strokeStyle = "#354858";
     context.lineWidth = 1.2;
@@ -2055,7 +2237,11 @@
     const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
     if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(event.key)) event.preventDefault();
     if (key === "p" && !event.repeat) togglePause();
-    if (event.key === "Enter" && gameState !== "playing") handleStartAction();
+    if (event.key === "Escape") {
+      if (gameState === "playing") togglePause();
+      else if (gameState === "paused") resumeGame();
+      else if (gameState === "instructions" || gameState === "level-select") showMainMenu();
+    }
     keys.add(key);
   });
   window.addEventListener("keyup", (event) => {
@@ -2063,12 +2249,40 @@
     keys.delete(key);
   });
   window.addEventListener("blur", () => keys.clear());
-  startButton.addEventListener("click", handleStartAction);
-  secondaryButton.addEventListener("click", startGame);
+  titleStartButton.addEventListener("click", startSelectedLevel);
+  howToButton.addEventListener("click", () => {
+    gameState = "instructions";
+    keys.clear();
+    updatePauseButton();
+    showScreen("instructions");
+  });
+  levelSelectOpenButton.addEventListener("click", () => {
+    gameState = "level-select";
+    keys.clear();
+    updatePauseButton();
+    showScreen("level-select");
+  });
+  instructionsBackButton.addEventListener("click", showMainMenu);
+  levelSelectBackButton.addEventListener("click", showMainMenu);
+  selectLevelOneButton.addEventListener("click", () => selectLevel(1));
+  selectLevelTwoButton.addEventListener("click", () => selectLevel(2));
+  beginLevelButton.addEventListener("click", startGame);
+  introMenuButton.addEventListener("click", showMainMenu);
+  resumeButton.addEventListener("click", resumeGame);
+  pauseRestartButton.addEventListener("click", startGame);
+  pauseMenuButton.addEventListener("click", showMainMenu);
+  nextLevelButton.addEventListener("click", enterLevelTwoIntro);
+  winReplayButton.addEventListener("click", startGame);
+  winMenuButton.addEventListener("click", showMainMenu);
+  retryButton.addEventListener("click", startGame);
+  gameoverMenuButton.addEventListener("click", showMainMenu);
+  muteButton.addEventListener("click", toggleSound);
   pauseButton.addEventListener("click", togglePause);
 
   resizeCanvas();
   updateLevelPresentation();
   updateHud();
+  updatePauseButton();
+  showScreen("title");
   requestAnimationFrame(animationLoop);
 })();

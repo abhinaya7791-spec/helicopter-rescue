@@ -27,6 +27,11 @@ button { font: inherit; }
 .brand-mark { display: grid; width: 31px; height: 31px; place-items: center; color: #142a33; background: #8de0c2; border-radius: 9px; font-size: 15px; }
 .topbar-note, .game-caption, .footer, .eyebrow, .hud-label, .progress-heading, #mission-status { font-family: Consolas, monospace; }
 .topbar-note { display: flex; align-items: center; gap: 9px; color: #8c9aad; font-size: 10px; letter-spacing: .9px; }
+.topbar-actions { display: flex; align-items: center; gap: 16px; }
+.sound-button { min-height: 31px; padding: 0 11px; border: 1px solid rgba(192,212,233,.17); border-radius: 6px; background: rgba(25,39,57,.7); color: #a9b9c4; font: 600 8px Consolas, monospace; letter-spacing: .65px; cursor: pointer; transition: background .2s, color .2s, border-color .2s; }
+.sound-button[aria-pressed="true"] { border-color: rgba(141,224,194,.58); color: #9ce8ca; }
+.sound-button:hover { background: rgba(44,64,78,.9); }
+.sound-button:focus-visible, button:focus-visible { outline: 2px solid #9ce8ca; outline-offset: 3px; }
 .status-dot { width: 7px; height: 7px; background: #84dfbd; border-radius: 50%; box-shadow: 0 0 10px rgba(132, 223, 189, .7); }
 
 .game-layout { display: grid; grid-template-columns: minmax(0, 1fr) 272px; gap: 30px; align-items: center; padding: 46px 0 36px; }
@@ -47,20 +52,67 @@ button { font: inherit; }
 @keyframes score-hit { 40% { transform: scale(1.07); background: rgba(41, 79, 69, .94); } }
 .icon-button { width: 38px; margin-left: auto; border-radius: 7px; color: white; font-size: 15px; pointer-events: auto; cursor: pointer; }
 .icon-button:hover { background: rgba(34, 57, 68, .9); }
-.game-overlay { position: absolute; inset: 0; display: grid; place-items: center; padding: 25px; background: rgba(13, 30, 42, .15); backdrop-filter: blur(1px); transition: opacity .2s ease; }
+.icon-button:disabled { opacity: .42; cursor: not-allowed; }
+.game-frame.is-paused .hud-chip { animation-play-state: paused; }
+.game-overlay { position: absolute; z-index: 2; inset: 0; display: grid; place-items: center; padding: 20px; background: linear-gradient(180deg, rgba(13,30,42,.14), rgba(13,30,42,.35)); backdrop-filter: blur(1.5px); transition: opacity .22s ease, transform .22s ease; }
 .game-overlay.is-hidden { opacity: 0; visibility: hidden; pointer-events: none; }
-.overlay-card { width: min(440px, 100%); padding: 32px 34px 27px; border: 1px solid rgba(235,246,247,.25); border-radius: 13px; background: rgba(19, 38, 51, .88); text-align: center; box-shadow: 0 18px 55px rgba(7,19,27,.28); }
+.game-overlay.is-transitioning { opacity: 0; transform: scale(.99); }
+.overlay-card { width: min(440px, 100%); max-height: calc(100% - 12px); overflow-y: auto; padding: 30px 34px 27px; border: 1px solid rgba(235,246,247,.25); border-radius: 13px; background: rgba(19, 38, 51, .92); text-align: center; box-shadow: 0 18px 55px rgba(7,19,27,.36); scrollbar-color: #526b73 transparent; }
+.overlay-card[hidden] { display: none; }
+.screen-panel { animation: screen-enter .3s ease both; }
+.screen-panel h1:focus { outline: none; }
+@keyframes screen-enter { from { opacity: 0; transform: translateY(8px) scale(.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
 .eyebrow { color: #90d9bd; font-size: 9px; font-weight: 500; letter-spacing: 1.5px; }
 .overlay-card h1 { margin: 14px 0 9px; color: #f5f8f6; font: 600 clamp(24px, 3vw, 36px) "Trebuchet MS", sans-serif; letter-spacing: -1.6px; }
+.title-screen { width: min(470px, 100%); padding: 8px 30px; }
+.title-emblem { position: relative; display: grid; width: 34px; height: 34px; place-items: center; margin: 8px auto 2px; border: 1px solid rgba(141,224,194,.45); border-radius: 12px; background: linear-gradient(145deg, rgba(141,224,194,.2), rgba(28,57,65,.4)); color: #a3efd0; box-shadow: 0 0 32px rgba(141,224,194,.13); animation: emblem-float 3s ease-in-out infinite; }
+.title-emblem span { font-size: 18px; }
+.title-emblem i { position: absolute; right: -9px; bottom: 1px; width: 19px; height: 7px; border-radius: 50%; background: #f3cb4e; box-shadow: 0 0 14px rgba(255,199,76,.7); transform: rotate(-22deg); }
+@keyframes emblem-float { 50% { transform: translateY(-4px); } }
+.game-title { margin: 5px 0 6px !important; font-size: clamp(26px, 3.6vw, 39px) !important; letter-spacing: -1.8px !important; }
+.game-title strong { color: #8de0c2; }
+.title-screen > p:not(.overlay-hint) { margin-bottom: 8px; }
+.screen-actions { display: grid; gap: 8px; }
+.title-screen .screen-actions { grid-template-columns: 1fr 1fr; gap: 6px; }
+.title-screen #title-start-button { grid-column: 1 / -1; }
+.title-screen .primary-button { min-height: 41px; }
+.title-screen .secondary-button { min-height: 34px; }
+.title-screen .overlay-hint { margin-top: 5px; font-size: 9px; }
 .overlay-card > p:not(.overlay-hint) { margin: 0 auto 22px; max-width: 300px; color: #c0ced0; font-size: 13px; line-height: 1.7; }
 .overlay-card > .final-score { margin: -9px auto 18px; color: #9ce8ca; font: 600 10px/1.6 Consolas, monospace; letter-spacing: .35px; }
 .primary-button { display: flex; align-items: center; justify-content: center; gap: 17px; width: 100%; min-height: 47px; border: 0; border-radius: 7px; background: #8de0c2; color: #16352f; font: 700 11px Consolas, monospace; letter-spacing: .9px; cursor: pointer; transition: background .15s, transform .15s; }
 .primary-button:hover { transform: translateY(-1px); background: #a7efd3; }
-.secondary-button { width: 100%; min-height: 40px; margin-top: 8px; border: 1px solid rgba(211,228,228,.22); border-radius: 7px; background: rgba(213,233,228,.06); color: #d6e2e4; font: 600 10px Consolas, monospace; letter-spacing: .8px; cursor: pointer; }
+.secondary-button { width: 100%; min-height: 40px; margin-top: 8px; border: 1px solid rgba(211,228,228,.22); border-radius: 7px; background: rgba(213,233,228,.06); color: #d6e2e4; font: 600 10px Consolas, monospace; letter-spacing: .8px; cursor: pointer; transition: background .15s, border-color .15s; }
+.screen-actions .secondary-button { margin-top: 0; }
 .secondary-button:hover { background: rgba(213,233,228,.14); }
+.primary-button:disabled, .secondary-button:disabled { opacity: .48; cursor: not-allowed; }
 .overlay-hint { margin: 16px 0 0; color: #a9b8ba; font-size: 10px; }
 .overlay-hint span { padding: 0 4px; color: #718589; }
 kbd { display: inline-grid; min-width: 19px; height: 20px; place-items: center; padding: 0 4px; border: 1px solid rgba(211,228,228,.22); border-radius: 4px; background: rgba(213,233,228,.08); color: #e1ece8; font: 10px Consolas, monospace; }
+.instruction-list { display: grid; gap: 9px; margin: 18px 0; text-align: left; }
+.instruction-list p { display: grid; grid-template-columns: auto 1fr; align-items: start; gap: 8px; margin: 0; color: #cad7d9; font-size: 10px; line-height: 1.6; }
+.instruction-icon { color: #8de0c2; font-size: 15px; }
+.mission-briefs { display: grid; gap: 8px; margin: 0 0 17px; text-align: left; }
+.mission-briefs > div { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid rgba(192,212,233,.12); border-radius: 7px; background: rgba(255,255,255,.035); }
+.mission-briefs strong { color: #9ce8ca; font: 600 8px Consolas, monospace; letter-spacing: .4px; }
+.mission-briefs span { color: #aab9c1; font-size: 10px; line-height: 1.5; }
+.level-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin: 18px 0 12px; }
+.level-card { display: grid; align-content: start; justify-items: start; gap: 8px; min-height: 132px; padding: 13px; border: 1px solid rgba(192,212,233,.18); border-radius: 8px; background: rgba(255,255,255,.045); color: #e2eceb; text-align: left; cursor: pointer; transition: transform .18s, border-color .18s, background .18s; }
+.level-card:hover { transform: translateY(-2px); border-color: rgba(141,224,194,.7); background: rgba(141,224,194,.09); }
+.level-number { color: #8de0c2; font: 700 20px "Trebuchet MS", sans-serif; }
+.level-card strong { font: 600 8px Consolas, monospace; letter-spacing: .25px; }
+.level-card small { color: #96a9b2; font-size: 9px; line-height: 1.45; }
+.briefing-objectives { display: grid; gap: 8px; margin: 18px 0; text-align: left; }
+.briefing-objectives span { display: flex; align-items: center; gap: 10px; color: #c1d0d5; font-size: 10px; }
+.briefing-objectives b { color: #8de0c2; font: 600 9px Consolas, monospace; }
+.mission-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin: 15px 0 18px; }
+.mission-summary > span { display: grid; align-content: center; gap: 6px; min-height: 57px; padding: 8px 4px; border: 1px solid rgba(192,212,233,.14); border-radius: 7px; background: rgba(255,255,255,.04); }
+.mission-summary small { color: #8b9eaa; font: 8px Consolas, monospace; letter-spacing: .3px; }
+.mission-summary strong { color: #a4f0d0; font: 600 11px "Trebuchet MS", sans-serif; }
+.success-burst { color: #f4d36a; font-size: 28px; animation: success-pulse 1.5s ease-in-out infinite; }
+@keyframes success-pulse { 50% { transform: scale(1.2) rotate(12deg); text-shadow: 0 0 20px rgba(244,211,106,.7); } }
+.danger-eyebrow { color: #ff9a88; }
+.failure-mark { display: grid; width: 40px; height: 40px; place-items: center; margin: 14px auto 0; border: 1px solid rgba(255,124,104,.45); border-radius: 50%; background: rgba(255,94,77,.12); color: #ff9a88; font: 700 20px Consolas, monospace; }
 .game-caption { display: flex; justify-content: space-between; gap: 12px; padding: 14px 2px 0; color: #748397; font-size: 9px; letter-spacing: .6px; }
 .caption-icon { padding-right: 5px; color: #8de0c2; font-size: 12px; }
 
@@ -115,6 +167,8 @@ kbd { display: inline-grid; min-width: 19px; height: 20px; place-items: center; 
   .brand { gap: 8px; font-size: 11px; }
   .brand-mark { width: 27px; height: 27px; }
   .topbar-note { font-size: 0; }
+  .topbar-actions { gap: 8px; }
+  .sound-button { min-height: 28px; padding: 0 8px; font-size: 7px; }
   .game-layout { padding-top: 21px; }
   .game-frame { aspect-ratio: 1.16; }
   .hud { top: 10px; left: 10px; right: 10px; }
@@ -122,7 +176,16 @@ kbd { display: inline-grid; min-width: 19px; height: 20px; place-items: center; 
   .hud-label { font-size: 8px; }
   .hud-chip strong { font-size: 10px; }
   .icon-button { width: 32px; height: 32px; }
-  .overlay-card { padding: 24px 18px 19px; }
+  .overlay-card { padding: 23px 18px 19px; }
+  .game-overlay { padding: 10px; }
+  .title-screen { padding: 8px 18px; }
+  .title-emblem { width: 34px; height: 34px; margin: 8px auto 2px; }
+  .title-emblem span { font-size: 18px; }
+  .level-cards { grid-template-columns: 1fr; }
+  .level-card { min-height: 92px; }
+  .mission-summary { gap: 4px; }
+  .mission-summary small { font-size: 7px; }
+  .mission-summary strong { font-size: 9px; }
   .overlay-hint { font-size: 9px; line-height: 1.8; }
   .game-caption { font-size: 8px; }
   .game-caption span:last-child { text-align: right; }
@@ -133,4 +196,12 @@ kbd { display: inline-grid; min-width: 19px; height: 20px; place-items: center; 
   .mission-progress { margin: 0 0 19px; }
   .safety-note { margin: 13px 0 0; }
   .footer { font-size: 7px; }
+}
+
+@media (max-height: 650px) {
+  .title-screen .overlay-hint { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
