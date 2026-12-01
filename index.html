@@ -14,7 +14,7 @@
           <span class="brand-mark" aria-hidden="true">✦</span>
           <span>HELICOPTER <strong>RESCUE</strong></span>
         </a>
-        <div class="topbar-note"><span class="status-dot"></span> RESCUE FLIGHT IN PROGRESS</div>
+        <div class="topbar-note"><span class="status-dot"></span> LEVEL 1 · TRAINING VALLEY</div>
       </header>
 
       <section class="game-layout" aria-label="Helicopter Rescue game">
@@ -23,29 +23,32 @@
             <canvas id="game-canvas" aria-label="Helicopter Rescue game area"></canvas>
             <div class="hud" aria-live="polite">
               <div class="hud-chip"><span class="hud-label">SURVIVORS</span><strong id="rescued-count">0 / 5</strong></div>
-              <div class="hud-chip lives-chip"><span class="hud-label">LIVES</span><strong id="lives-count">♥ ♥ ♥</strong></div>
+              <div class="hud-chip health-chip"><span class="hud-label">HEALTH</span><strong id="health-count">3 / 3</strong></div>
+              <div class="hud-chip"><span class="hud-label">SCORE</span><strong id="score-count">0</strong></div>
+              <div class="hud-chip"><span class="hud-label">TIME</span><strong id="timer-count">05:00</strong></div>
               <button id="pause-button" class="icon-button" type="button" aria-label="Pause game">Ⅱ</button>
             </div>
             <div id="game-overlay" class="game-overlay">
               <div class="overlay-card">
-                <span class="eyebrow">MOUNTAIN SEARCH &amp; RESCUE</span>
-                <h1 id="overlay-title">helicopter rescue</h1>
-                <p id="overlay-message">Fly through the valley and bring everyone home safely.</p>
-                <button id="start-button" class="primary-button" type="button">START RESCUE <span aria-hidden="true">↗</span></button>
-                <p class="overlay-hint">Move with <kbd>WASD</kbd> or <kbd>↑ ↓ ← →</kbd> <span>·</span> Rescue with <kbd>SPACE</kbd></p>
+                <span class="eyebrow">LEVEL 1 · TRAINING MISSION</span>
+                <h1 id="overlay-title">Level 1: Rescue Training</h1>
+                <p id="overlay-message">Rescue survivors and land safely.</p>
+                <button id="start-button" class="primary-button" type="button">START LEVEL 1 <span aria-hidden="true">↗</span></button>
+                <p class="overlay-hint">Fly with <kbd>WASD</kbd> or <kbd>↑ ↓ ← →</kbd> · Hold <kbd>SPACE</kbd> to rescue · Land gently on BASE</p>
               </div>
             </div>
           </div>
           <div class="game-caption">
-            <span><span class="caption-icon">↗</span> VALLEY SECTOR 01</span>
-            <span>STAY LOW. FLY SAFE. LEAVE NO ONE BEHIND.</span>
+            <span><span class="caption-icon">↗</span> LEVEL 1 · TRAINING VALLEY</span>
+            <span>RESCUE FIVE SURVIVORS. RETURN TO BASE.</span>
           </div>
         </div>
 
         <aside class="mission-panel">
-          <span class="eyebrow">YOUR MISSION</span>
-          <h2>Every life<br>counts.</h2>
-          <p class="mission-copy">A storm has swept through the valley. Find the stranded hikers and bring them aboard.</p>
+          <span class="eyebrow">LEVEL 1 · TRAINING MISSION</span>
+          <h2>Rescue survivors<br>and land safely.</h2>
+          <p class="mission-copy">Rescue survivors and land safely.</p>
+          <p class="objective-detail">Extract all five hikers, then return to the marked BASE pad for a gentle touchdown.</p>
 
           <div class="mission-progress">
             <div class="progress-heading"><span>RESCUE PROGRESS</span><strong id="progress-label">0%</strong></div>
@@ -55,17 +58,17 @@
 
           <div class="controls-card">
             <span class="eyebrow">FLIGHT CONTROLS</span>
-            <div class="control-row"><span>Move helicopter</span><span class="key-cluster"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span></div>
-            <div class="control-row"><span>Or use arrow keys</span><span class="key-cluster"><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></span></div>
-            <div class="control-row"><span>Lower rescue winch</span><kbd class="space-key">SPACE</kbd></div>
-            <div class="control-row"><span>Pause flight</span><kbd class="space-key">P</kbd></div>
-            <div class="control-row" title="Hold down on the helipad to land; press up or move to take off"><span>Land / take off at base</span><span class="key-cluster"><kbd>↓</kbd><kbd>↑</kbd></span></div>
+            <div class="control-row"><span>Move left / right</span><span><kbd>A</kbd> <kbd>D</kbd> · <kbd>←</kbd> <kbd>→</kbd></span></div>
+            <div class="control-row"><span>Ascend / descend</span><span><kbd>W</kbd> <kbd>S</kbd> · <kbd>↑</kbd> <kbd>↓</kbd></span></div>
+            <div class="control-row"><span>Hold to extract survivor</span><kbd class="space-key">SPACE</kbd></div>
+            <div class="control-row"><span>Pause / resume</span><kbd class="space-key">P</kbd></div>
+            <div class="control-row" title="Descend slowly while aligned over BASE. Press up or move to take off"><span>Land / take off</span><span class="key-cluster"><kbd>↓</kbd><kbd>↑</kbd></span></div>
           </div>
 
-          <div class="safety-note"><span aria-hidden="true">✦</span><p><strong>Watch the skies</strong><br>Steer clear of the wild birds to protect your helicopter.</p></div>
+          <div class="safety-note"><span aria-hidden="true">✦</span><p><strong>Training flight</strong><br>Only a few slow birds and low rock outcrops. Take your time.</p></div>
         </aside>
       </section>
-      <footer class="footer"><span>© VALLEY AIR RESCUE</span><span>ONE FLIGHT. FIVE LIVES. YOU’VE GOT THIS.</span></footer>
+      <footer class="footer"><span>© VALLEY AIR RESCUE</span><span>LEVEL 1 · ONE FLIGHT. FIVE LIVES.</span></footer>
     </main>
     <script src="game.js"></script>
   </body>

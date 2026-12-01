@@ -9,7 +9,9 @@
   const startButton = document.querySelector("#start-button");
   const pauseButton = document.querySelector("#pause-button");
   const rescuedCount = document.querySelector("#rescued-count");
-  const livesCount = document.querySelector("#lives-count");
+  const healthCount = document.querySelector("#health-count");
+  const scoreCount = document.querySelector("#score-count");
+  const timerCount = document.querySelector("#timer-count");
   const progressLabel = document.querySelector("#progress-label");
   const progressBar = document.querySelector("#progress-bar");
   const missionStatus = document.querySelector("#mission-status");
@@ -17,9 +19,27 @@
   const WORLD_WIDTH = 2600;
   const GROUND_HEIGHT = 62;
   const BASE_PAD_X = 110;
+  const LEVEL_TIME_LIMIT = 300;
+  const MAX_HEALTH = 3;
   const RESCUE_RANGE = 34;
   const RESCUE_ATTACHMENT_OFFSET = 24;
   const MAX_WINCH_LENGTH = 270;
+  const HELICOPTER_HALF_WIDTH = 64;
+  const HELICOPTER_HALF_HEIGHT = 28;
+  const LANDING_APPROACH_RADIUS = 74;
+  const LANDING_FLARE_HEIGHT = 52;
+  const LANDING_PADS = [
+    { x: BASE_PAD_X, label: "BASE", safeRadius: 27 },
+    { x: 830, label: "RIDGE", safeRadius: 27 },
+    { x: 1610, label: "MEADOW", safeRadius: 27 },
+    { x: 2430, label: "EAST", safeRadius: 27 }
+  ];
+  const DESIGNATED_PAD = LANDING_PADS[0];
+  const ROCK_OBSTACLES = [
+    { x: 500, width: 64, height: 82 },
+    { x: 1285, width: 68, height: 90 },
+    { x: 2180, width: 70, height: 84 }
+  ];
   const SURVIVOR_STARTS = [280, 690, 1115, 1510, 1975];
   const SURVIVOR_APPEARANCES = [
     { jacket: "#f06b4d", pants: "#354b64", skin: "#edbd91", hair: "#50372c", pack: "#bd3d39", scarf: "#f5c64c", hairStyle: "swept", expression: "scared" },
@@ -39,11 +59,8 @@
     appearance: SURVIVOR_APPEARANCES[index]
   }));
   const birds = [
-    { x: 520, y: 190, speed: 48, phase: 0 },
-    { x: 970, y: 145, speed: 62, phase: 2.4 },
-    { x: 1390, y: 225, speed: 53, phase: 1.2 },
-    { x: 1810, y: 164, speed: 59, phase: 3.6 },
-    { x: 2240, y: 205, speed: 44, phase: 0.7 }
+    { x: 760, y: 155, speed: 22, phase: 0 },
+    { x: 1750, y: 185, speed: 25, phase: 2.4 }
   ];
 
   let width = 800;
@@ -54,12 +71,16 @@
   let elapsedTime = 0;
   let ambientTime = 0;
   let rescued = 0;
-  let lives = 3;
+  let health = MAX_HEALTH;
+  let score = 0;
+  let missionTimeRemaining = LEVEL_TIME_LIMIT;
+  let lastTimerDisplay = LEVEL_TIME_LIMIT;
   let gameState = "ready";
   let player = createPlayer();
   let winch = createWinch();
-  let rescueNotification = { text: "", time: 0 };
+  let rescueNotification = { text: "", tone: "success", time: 0 };
   let rescueParticles = [];
+  let crashEffects = [];
 
   function createWinch() {
     return { length: 0, state: "idle", target: null, pickupLength: 0 };
@@ -76,6 +97,7 @@
       flightMode: takeoff ? "takeoff" : "flying",
       phaseTime: 0,
       padCooldown: takeoff ? 1.5 : 0,
+      landingPad: null,
       landingStartX: BASE_PAD_X,
       landingStartY: 0
     };
@@ -90,7 +112,9 @@
     canvas.width = Math.round(width * pixelRatio);
     canvas.height = Math.round(height * pixelRatio);
     context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-    player.y = Math.min(player.y, groundY() - 150);
+    player.y = player.flightMode === "landed"
+      ? groundY() - 22
+      : Math.min(player.y, groundY() - 150);
     render();
   }
 
@@ -119,14 +143,18 @@
     });
     player = createPlayer(true);
     winch = createWinch();
-    rescueNotification = { text: "", time: 0 };
+    rescueNotification = { text: "", tone: "success", time: 0 };
     rescueParticles = [];
+    crashEffects = [];
     cameraX = 0;
     rescued = 0;
-    lives = 3;
+    health = MAX_HEALTH;
+    score = 0;
+    missionTimeRemaining = LEVEL_TIME_LIMIT;
+    lastTimerDisplay = LEVEL_TIME_LIMIT;
     elapsedTime = 0;
-    updateHud();
     gameState = "playing";
+    updateHud();
     overlay.classList.add("is-hidden");
   }
 
@@ -141,13 +169,48 @@
 
   function updateHud() {
     rescuedCount.textContent = `${rescued} / ${survivors.length}`;
-    livesCount.textContent = `${"♥ ".repeat(lives).trim()}${"♡ ".repeat(3 - lives).trim() ? ` ${"♡ ".repeat(3 - lives).trim()}` : ""}`;
-    const progress = Math.round(rescued / survivors.length * 100);
+    healthCount.textContent = `${health} / ${MAX_HEALTH}`;
+    scoreCount.textContent = String(score);
+    timerCount.textContent = formatTime(missionTimeRemaining);
+    const progress = gameState === "won"
+      ? 100
+      : Math.round(rescued / (survivors.length + 1) * 100);
     progressLabel.textContent = `${progress}%`;
     progressBar.style.width = `${progress}%`;
-    missionStatus.textContent = rescued === survivors.length
-      ? "Everyone is safe. Mission complete!"
-      : `${survivors.length - rescued} ${survivors.length - rescued === 1 ? "hiker" : "hikers"} waiting for help`;
+    missionStatus.textContent = gameState === "won"
+      ? "Level 1 complete. Everyone is home safely."
+      : rescued === survivors.length
+        ? "All survivors aboard. Land safely at the BASE pad."
+        : `${survivors.length - rescued} ${survivors.length - rescued === 1 ? "hiker" : "hikers"} waiting for help`;
+  }
+
+  function formatTime(seconds) {
+    const totalSeconds = Math.max(0, Math.ceil(seconds));
+    const minutes = Math.floor(totalSeconds / 60);
+    const remainingSeconds = totalSeconds % 60;
+    return `${String(minutes).padStart(2, "0")}:${String(remainingSeconds).padStart(2, "0")}`;
+  }
+
+  function completeMission() {
+    if (gameState !== "playing") return;
+    score += 250;
+    gameState = "won";
+    updateHud();
+    setOverlay(
+      "LEVEL 1 COMPLETE!",
+      "All five survivors are safe, and you landed safely at the BASE pad.",
+      "REPLAY LEVEL 1"
+    );
+  }
+
+  function failMission(message) {
+    if (gameState !== "playing") return;
+    gameState = "lost";
+    setOverlay("LEVEL 1 FAILED", message, "RESTART LEVEL 1");
+  }
+
+  function showGameMessage(text, tone, duration) {
+    rescueNotification = { text, tone, time: duration };
   }
 
   function animationLoop(timestamp) {
@@ -157,6 +220,8 @@
     if (gameState === "playing") {
       elapsedTime += delta;
       update(delta);
+    } else if (gameState === "won" || gameState === "lost") {
+      updateTransientEffects(delta);
     }
     render();
     requestAnimationFrame(animationLoop);
@@ -166,16 +231,30 @@
     const horizontal = Number(keys.has("ArrowRight") || keys.has("d")) - Number(keys.has("ArrowLeft") || keys.has("a"));
     const vertical = Number(keys.has("ArrowDown") || keys.has("s")) - Number(keys.has("ArrowUp") || keys.has("w"));
 
+    missionTimeRemaining = Math.max(0, missionTimeRemaining - delta);
+    const timerSecond = Math.ceil(missionTimeRemaining);
+    if (timerSecond !== lastTimerDisplay) {
+      lastTimerDisplay = timerSecond;
+      timerCount.textContent = formatTime(missionTimeRemaining);
+    }
+    if (missionTimeRemaining === 0) {
+      failMission("Training time is up. Restart Level 1 and try again.");
+      return;
+    }
+
     player.padCooldown = Math.max(0, player.padCooldown - delta);
 
     if (player.flightMode === "landed") {
       if (horizontal !== 0 || vertical < 0) {
+        const pad = player.landingPad || LANDING_PADS[0];
+        player.x = pad.x;
         player.flightMode = "takeoff";
         player.phaseTime = 0;
         player.padCooldown = 1.5;
         player.vy = -40;
+        player.landingPad = null;
       } else {
-        player.x = BASE_PAD_X;
+        player.x = (player.landingPad || LANDING_PADS[0]).x;
         player.y = groundY() - 22;
         player.vx = 0;
         player.vy = 0;
@@ -189,21 +268,36 @@
       if (horizontal !== 0 || vertical < 0) {
         player.flightMode = "flying";
         player.phaseTime = 0;
+        player.landingPad = null;
+        showGameMessage("LANDING ABORTED", "neutral", 1.1);
       } else {
         player.phaseTime += delta;
         const progress = clamp(player.phaseTime / 0.85, 0, 1);
         const eased = progress * progress * (3 - 2 * progress);
-        player.x = player.landingStartX + (BASE_PAD_X - player.landingStartX) * eased;
+        const padX = (player.landingPad || LANDING_PADS[0]).x;
+        player.x = player.landingStartX + (padX - player.landingStartX) * eased;
         player.y = player.landingStartY + (groundY() - 22 - player.landingStartY) * eased;
         player.vx = 0;
         player.vy = 0;
         player.tilt = 0;
-        if (progress === 1) player.flightMode = "landed";
+        if (progress === 1 && player.flightMode !== "landed") {
+          player.flightMode = "landed";
+          showGameMessage("SAFE LANDING", "success", 1.8);
+          score += 50;
+          updateHud();
+          if (player.landingPad === DESIGNATED_PAD && rescued === survivors.length) {
+            completeMission();
+          } else if (rescued === survivors.length) {
+            showGameMessage("RETURN TO BASE PAD", "neutral", 2.2);
+          }
+        }
         updateWorld(delta);
         return;
       }
     }
 
+    const previousX = player.x;
+    const previousY = player.y;
     const acceleration = 660;
     const drag = Math.pow(0.06, delta);
     player.vx = (player.vx + horizontal * acceleration * delta) * drag;
@@ -219,29 +313,63 @@
     player.vx = clamp(player.vx, -230, 230);
     player.vy = clamp(player.vy, -205, 205);
     player.x = clamp(player.x + player.vx * delta, 62, WORLD_WIDTH - 60);
-    const floorLimit = player.flightMode === "takeoff" ? groundY() - 22 : groundY() - 65;
+    const floorLimit = groundY() - 22;
     player.y = clamp(player.y + player.vy * delta, 72, floorLimit);
     player.tilt = clamp(player.vx / 230, -1, 1) * 0.12;
     player.invulnerable = Math.max(0, player.invulnerable - delta);
 
-    if (player.flightMode === "flying"
-      && player.padCooldown === 0
-      && vertical > 0
-      && Math.abs(player.x - BASE_PAD_X) < 48
-      && player.y >= groundY() - 145
-      && Math.abs(player.vx) < 48) {
-      player.flightMode = "landing";
-      player.phaseTime = 0;
-      player.landingStartX = player.x;
-      player.landingStartY = player.y;
-    }
+    resolveObstacleCollisions(previousX, previousY);
+    if (player.flightMode === "flying" && player.padCooldown === 0
+      && player.y >= groundY() - LANDING_FLARE_HEIGHT && player.vy >= 0) handleLandingApproach();
 
     updateWorld(delta);
+  }
+
+  function getNearestLandingPad(x) {
+    return LANDING_PADS.reduce((nearest, pad) => (
+      Math.abs(pad.x - x) < Math.abs(nearest.x - x) ? pad : nearest
+    ), LANDING_PADS[0]);
+  }
+
+  function handleLandingApproach() {
+    const pad = getNearestLandingPad(player.x);
+    const offset = Math.abs(pad.x - player.x);
+    const withinApproach = offset <= LANDING_APPROACH_RADIUS;
+    const safeToLand = withinApproach
+      && offset <= pad.safeRadius
+      && Math.abs(player.vx) <= 52
+      && player.vy >= 0
+      && player.vy <= 58
+      && winch.state === "idle";
+
+    if (safeToLand) {
+      player.flightMode = "landing";
+      player.phaseTime = 0;
+      player.landingPad = pad;
+      player.landingStartX = player.x;
+      player.landingStartY = player.y;
+      player.vx = 0;
+      player.vy = 0;
+      return;
+    }
+
+    player.y = groundY() - 38;
+    player.padCooldown = 1.2;
+    const message = withinApproach ? "LANDING FAILED" : "COLLISION DETECTED";
+    if (player.invulnerable > 0) showGameMessage(message, "danger", 1.8);
+    damagePlayer(message, player.x, player.y);
   }
 
   function updateWorld(delta) {
     const targetCamera = clamp(player.x - width * 0.38, 0, WORLD_WIDTH - width);
     cameraX += (targetCamera - cameraX) * Math.min(delta * 4, 1);
+    updateTransientEffects(delta);
+    updateWinch(delta);
+    updateBirds(delta);
+    checkCollisions();
+  }
+
+  function updateTransientEffects(delta) {
     rescueNotification.time = Math.max(0, rescueNotification.time - delta);
     rescueParticles.forEach((particle) => {
       particle.x += particle.vx * delta;
@@ -250,9 +378,10 @@
       particle.life -= delta;
     });
     rescueParticles = rescueParticles.filter((particle) => particle.life > 0);
-    updateWinch(delta);
-    updateBirds(delta);
-    checkCollisions();
+    crashEffects.forEach((effect) => {
+      effect.life -= delta;
+    });
+    crashEffects = crashEffects.filter((effect) => effect.life > 0);
   }
 
   function getRescueCandidate() {
@@ -291,7 +420,7 @@
           winch.target.liftY = groundY();
           winch.target.liftProgress = 0;
           winch.pickupLength = winch.length;
-          rescueNotification = { text: "SURVIVOR SECURED", time: 1.1 };
+          showGameMessage("SURVIVOR SECURED", "success", 1.1);
         }
       }
     } else if (winch.state === "lifting") {
@@ -306,8 +435,9 @@
         target.rescued = true;
         target.liftProgress = 0;
         rescued += 1;
+        score += 100;
         spawnRescueBurst();
-        rescueNotification = { text: "SURVIVOR RESCUED!", time: 2.2 };
+        showGameMessage("SURVIVOR RESCUED!", "success", 2.2);
         winch = createWinch();
         updateHud();
       }
@@ -316,10 +446,6 @@
       if (winch.length === 0) winch = createWinch();
     }
 
-    if (rescued === survivors.length) {
-      gameState = "won";
-      setOverlay("mission complete!", "Every hiker is safe. You are a valley rescue hero.", "FLY AGAIN");
-    }
   }
 
   function spawnRescueBurst() {
@@ -339,6 +465,24 @@
     }
   }
 
+  function spawnCrashBurst(x, y) {
+    crashEffects.push({ x, y, life: 0.58, maxLife: 0.58 });
+    const colors = ["#ff604c", "#ffb343", "#fff1bd", "#d93d3a"];
+    for (let index = 0; index < 20; index += 1) {
+      const angle = index / 20 * Math.PI * 2;
+      const speed = 48 + (index % 5) * 17;
+      rescueParticles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 22,
+        life: 0.48 + (index % 4) * 0.08,
+        maxLife: 0.72,
+        color: colors[index % colors.length]
+      });
+    }
+  }
+
   function updateBirds(delta) {
     birds.forEach((bird) => {
       bird.phase += delta * 4;
@@ -347,17 +491,65 @@
   }
 
   function checkCollisions() {
-    if (player.invulnerable > 0) return;
-    const bird = birds.find((hazard) => Math.hypot(player.x - hazard.x, player.y - (hazard.y + Math.sin(hazard.phase) * 7)) < 36);
+    if (gameState !== "playing" || player.invulnerable > 0) return;
+    const bird = birds.find((hazard) => Math.hypot(
+      player.x - hazard.x,
+      player.y - (hazard.y + Math.sin(hazard.phase) * 7)
+    ) < 50);
     if (!bird) return;
-    lives -= 1;
+
+    damagePlayer(
+      "COLLISION DETECTED",
+      bird.x,
+      bird.y + Math.sin(bird.phase) * 7
+    );
+  }
+
+  function resolveObstacleCollisions(previousX, previousY) {
+    const heightScale = clamp(height / 500, 0.8, 1.15);
+    for (const obstacle of ROCK_OBSTACLES) {
+      const bounds = {
+        left: obstacle.x - obstacle.width / 2,
+        right: obstacle.x + obstacle.width / 2,
+        top: groundY() - obstacle.height * heightScale
+      };
+      const overlapsX = player.x + HELICOPTER_HALF_WIDTH > bounds.left
+        && player.x - HELICOPTER_HALF_WIDTH < bounds.right;
+      const overlapsY = player.y + HELICOPTER_HALF_HEIGHT > bounds.top
+        && player.y - HELICOPTER_HALF_HEIGHT < groundY();
+      if (!overlapsX || !overlapsY) continue;
+
+      if (previousX + HELICOPTER_HALF_WIDTH <= bounds.left) {
+        player.x = bounds.left - HELICOPTER_HALF_WIDTH;
+      } else if (previousX - HELICOPTER_HALF_WIDTH >= bounds.right) {
+        player.x = bounds.right + HELICOPTER_HALF_WIDTH;
+      } else if (previousY + HELICOPTER_HALF_HEIGHT <= bounds.top) {
+        player.y = bounds.top - HELICOPTER_HALF_HEIGHT;
+      } else {
+        player.x = player.x < obstacle.x
+          ? bounds.left - HELICOPTER_HALF_WIDTH
+          : bounds.right + HELICOPTER_HALF_WIDTH;
+      }
+
+      damagePlayer("COLLISION DETECTED", obstacle.x, player.y);
+    }
+  }
+
+  function damagePlayer(message, impactX, impactY) {
+    if (player.invulnerable > 0 || gameState !== "playing") return;
+    health = Math.max(0, health - 1);
     updateHud();
     player.invulnerable = 1.7;
-    player.vx = player.x < bird.x ? -155 : 155;
-    player.vy = -65;
-    if (lives === 0) {
-      gameState = "lost";
-      setOverlay("helicopter down", "The birds got too close. Regroup and try the mission again.", "TRY AGAIN");
+    player.vx = player.x <= impactX ? -120 : 120;
+    player.vy = -95;
+    if (player.flightMode === "landing") {
+      player.flightMode = "flying";
+      player.landingPad = null;
+    }
+    spawnCrashBurst(impactX, impactY);
+    showGameMessage(message, "danger", 1.8);
+    if (health === 0) {
+      failMission("The helicopter is too badly damaged. Restart Level 1 and try again.");
     }
   }
 
@@ -369,11 +561,13 @@
     context.save();
     context.translate(-cameraX, 0);
     drawGround();
+    drawRockObstacles();
     drawRescueZone();
     drawRescueSites();
     drawBirds();
     drawHelicopter();
     drawRescueParticles();
+    drawCrashEffects();
     context.restore();
     drawRescueNotification();
   }
@@ -528,10 +722,10 @@
       context.fillRect(x, y, 2 + (x % 3), 2);
     }
 
-    drawHelipad(BASE_PAD_X, groundY());
+    LANDING_PADS.forEach((pad) => drawHelipad(pad.x, groundY(), pad.label));
 
     for (let x = 35; x < WORLD_WIDTH; x += 92) {
-      const landmarkNearby = Math.abs(BASE_PAD_X - x) < 92
+      const landmarkNearby = LANDING_PADS.some((pad) => Math.abs(pad.x - x) < 92)
         || SURVIVOR_STARTS.some((siteX) => Math.abs(siteX - x) < 91);
       if (landmarkNearby) continue;
       const variation = Math.floor(x / 92) % 5;
@@ -539,12 +733,13 @@
     }
   }
 
-  function drawHelipad(x, y) {
-    context.fillStyle = "#526864";
+  function drawHelipad(x, y, label) {
+    context.save();
+    context.fillStyle = "#405c58";
     context.strokeStyle = "#dce6c8";
     context.lineWidth = 2;
     context.beginPath();
-    context.ellipse(x, y + 3, 38, 11, 0, 0, Math.PI * 2);
+    context.ellipse(x, y + 3, 43, 13, 0, 0, Math.PI * 2);
     context.fill();
     context.stroke();
     context.fillStyle = "#f4d45b";
@@ -560,6 +755,53 @@
     context.moveTo(x + 24, y + 3);
     context.lineTo(x + 31, y + 3);
     context.stroke();
+    context.fillStyle = "#f2f0d7";
+    context.font = "bold 7px Consolas, monospace";
+    context.textBaseline = "top";
+    context.fillText(label, x, y + 15);
+    context.restore();
+  }
+
+  function drawRockObstacles() {
+    const heightScale = clamp(height / 500, 0.8, 1.15);
+    ROCK_OBSTACLES.forEach((obstacle, index) => {
+      const rockHeight = obstacle.height * heightScale;
+      const top = groundY() - rockHeight;
+      const halfWidth = obstacle.width / 2;
+      const gradient = context.createLinearGradient(
+        obstacle.x - halfWidth,
+        top,
+        obstacle.x + halfWidth,
+        groundY()
+      );
+      gradient.addColorStop(0, "#a9b5a7");
+      gradient.addColorStop(0.42, "#778982");
+      gradient.addColorStop(1, "#475e59");
+      context.fillStyle = gradient;
+      context.strokeStyle = "#3e5954";
+      context.lineWidth = 2;
+      context.beginPath();
+      context.moveTo(obstacle.x - halfWidth, groundY());
+      context.lineTo(obstacle.x - halfWidth * 0.86, top + rockHeight * 0.3);
+      context.lineTo(obstacle.x - halfWidth * 0.34, top + rockHeight * 0.11);
+      context.lineTo(obstacle.x + halfWidth * 0.08, top + rockHeight * 0.2);
+      context.lineTo(obstacle.x + halfWidth * 0.48, top);
+      context.lineTo(obstacle.x + halfWidth * 0.9, top + rockHeight * 0.25);
+      context.lineTo(obstacle.x + halfWidth, groundY());
+      context.closePath();
+      context.fill();
+      context.stroke();
+
+      context.strokeStyle = "rgba(228, 231, 207, .62)";
+      context.lineWidth = 1.4;
+      context.beginPath();
+      context.moveTo(obstacle.x - halfWidth * 0.34, top + rockHeight * 0.13);
+      context.lineTo(obstacle.x - halfWidth * 0.06, top + rockHeight * (0.25 + (index % 2) * 0.06));
+      context.lineTo(obstacle.x - halfWidth * 0.16, top + rockHeight * 0.39);
+      context.moveTo(obstacle.x + halfWidth * 0.5, top + rockHeight * 0.05);
+      context.lineTo(obstacle.x + halfWidth * 0.27, top + rockHeight * 0.22);
+      context.stroke();
+    });
   }
 
   function drawPine(x, y, scale, variation = 0) {
@@ -706,6 +948,24 @@
     context.globalAlpha = 1;
   }
 
+  function drawCrashEffects() {
+    crashEffects.forEach((effect) => {
+      const progress = 1 - effect.life / effect.maxLife;
+      const alpha = effect.life / effect.maxLife;
+      const radius = 8 + progress * 34;
+      context.save();
+      context.globalAlpha = alpha;
+      context.fillStyle = "rgba(255, 95, 62, .18)";
+      context.strokeStyle = "#ffb14d";
+      context.lineWidth = Math.max(1, 4 * (1 - progress));
+      context.beginPath();
+      context.arc(effect.x, effect.y, radius, 0, Math.PI * 2);
+      context.fill();
+      context.stroke();
+      context.restore();
+    });
+  }
+
   function drawRescueNotification() {
     if (rescueNotification.time <= 0) return;
     const alpha = Math.min(1, rescueNotification.time / 0.28);
@@ -713,13 +973,19 @@
     context.save();
     context.globalAlpha = alpha;
     context.fillStyle = "rgba(18, 43, 49, .88)";
-    context.strokeStyle = "rgba(151, 237, 199, .88)";
+    const danger = rescueNotification.tone === "danger";
+    const neutral = rescueNotification.tone === "neutral";
+    context.strokeStyle = danger
+      ? "rgba(255, 137, 112, .92)"
+      : neutral
+        ? "rgba(255, 221, 130, .86)"
+        : "rgba(151, 237, 199, .88)";
     context.lineWidth = 1;
     context.beginPath();
     context.roundRect(width / 2 - 112, y, 224, 34, 8);
     context.fill();
     context.stroke();
-    context.fillStyle = "#a9f0cf";
+    context.fillStyle = danger ? "#ffc1ad" : neutral ? "#ffe39b" : "#a9f0cf";
     context.font = "bold 11px Consolas, monospace";
     context.textAlign = "center";
     context.textBaseline = "middle";
