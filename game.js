@@ -18,8 +18,20 @@
   const GROUND_HEIGHT = 62;
   const BASE_PAD_X = 110;
   const SURVIVOR_STARTS = [280, 690, 1115, 1510, 1975];
+  const SURVIVOR_APPEARANCES = [
+    { jacket: "#f06b4d", pants: "#354b64", skin: "#edbd91", hair: "#50372c", pack: "#bd3d39", scarf: "#f5c64c", hairStyle: "swept", expression: "scared" },
+    { jacket: "#3d9b9d", pants: "#51466a", skin: "#e5aa80", hair: "#302d3d", pack: "#e4a249", scarf: "#f0d978", hairStyle: "bob", expression: "hopeful" },
+    { jacket: "#efb63f", pants: "#426451", skin: "#9b5b3e", hair: "#312923", pack: "#4b8b68", scarf: "#e97455", hairStyle: "curly", expression: "scared" },
+    { jacket: "#d95055", pants: "#37475a", skin: "#f0c39b", hair: "#80533a", pack: "#438ca0", scarf: "#f4d45b", hairStyle: "beanie", expression: "hopeful" },
+    { jacket: "#8a6ab0", pants: "#554d46", skin: "#d99b72", hair: "#302b2a", pack: "#e4774f", scarf: "#80c6a1", hairStyle: "hood", expression: "scared" }
+  ];
   const keys = new Set();
-  const survivors = SURVIVOR_STARTS.map((x, index) => ({ x, rescued: false, phase: index * 1.7 }));
+  const survivors = SURVIVOR_STARTS.map((x, index) => ({
+    x,
+    rescued: false,
+    phase: index * 1.7,
+    appearance: SURVIVOR_APPEARANCES[index]
+  }));
   const birds = [
     { x: 520, y: 190, speed: 48, phase: 0 },
     { x: 970, y: 145, speed: 62, phase: 2.4 },
@@ -519,43 +531,237 @@
       context.beginPath();
       context.ellipse(survivor.x, y - 1, 26, 6, 0, 0, Math.PI * 2);
       context.fill();
-      drawPerson(survivor.x, y - 9, survivor.phase);
+      drawPerson(survivor, y);
       if (Math.abs(survivor.x - player.x) < 78) {
         context.fillStyle = "rgba(22, 43, 46, .78)";
         context.beginPath();
-        context.roundRect(survivor.x - 47, y - 55, 94, 19, 5);
+        context.roundRect(survivor.x - 47, y - 68, 94, 19, 5);
         context.fill();
         context.fillStyle = "#f4f3d9";
         context.font = "9px Consolas, monospace";
         context.textAlign = "center";
-        context.fillText("HOLD SPACE", survivor.x, y - 42);
+        context.fillText("HOLD SPACE", survivor.x, y - 55);
       }
     });
   }
 
-  function drawPerson(x, y, phase) {
-    const wave = Math.sin(elapsedTime * 5 + phase) * 3;
-    context.strokeStyle = "#253949";
-    context.lineWidth = 3;
+  function drawPerson(survivor, ground) {
+    const { x, phase, appearance } = survivor;
+    const bob = Math.sin(ambientTime * 2.8 + phase) * 1.2;
+    const wave = Math.sin(ambientTime * 4.5 + phase) * 0.42;
+    const step = Math.sin(ambientTime * 2.8 + phase) * 0.7;
+    const outline = "#293b4b";
+
+    context.save();
+    context.translate(x, ground + bob);
     context.lineCap = "round";
+    context.lineJoin = "round";
+
+    context.fillStyle = "rgba(35, 54, 51, .24)";
     context.beginPath();
-    context.moveTo(x, y - 4);
-    context.lineTo(x, y + 7);
-    context.moveTo(x, y + 1);
-    context.lineTo(x - 6, y + 5);
-    context.moveTo(x, y + 1);
-    context.lineTo(x + 6 + wave, y - 4);
-    context.moveTo(x, y + 7);
-    context.lineTo(x - 5, y + 13);
-    context.moveTo(x, y + 7);
-    context.lineTo(x + 5, y + 13);
-    context.stroke();
-    context.fillStyle = "#f1b668";
-    context.beginPath();
-    context.arc(x, y - 8, 4, 0, Math.PI * 2);
+    context.ellipse(0, -1, 13, 3.5, 0, 0, Math.PI * 2);
     context.fill();
-    context.fillStyle = "#e97955";
-    context.fillRect(x - 3, y - 4, 6, 8);
+
+    context.fillStyle = appearance.pack;
+    context.strokeStyle = outline;
+    context.lineWidth = 1.7;
+    context.beginPath();
+    context.roundRect(-12, -32, 9, 15, 3);
+    context.fill();
+    context.stroke();
+
+    context.strokeStyle = outline;
+    context.lineWidth = 7.5;
+    context.beginPath();
+    context.moveTo(-3, -15);
+    context.lineTo(-4 + step, -5);
+    context.moveTo(3, -15);
+    context.lineTo(4 - step, -5);
+    context.stroke();
+    context.strokeStyle = appearance.pants;
+    context.lineWidth = 4.8;
+    context.stroke();
+
+    context.fillStyle = "#493b35";
+    context.strokeStyle = outline;
+    context.lineWidth = 1.5;
+    context.beginPath();
+    context.roundRect(-8 + step, -6, 7, 4, 2);
+    context.roundRect(1 - step, -6, 7, 4, 2);
+    context.fill();
+    context.stroke();
+
+    context.fillStyle = appearance.jacket;
+    context.strokeStyle = outline;
+    context.lineWidth = 1.9;
+    context.beginPath();
+    context.roundRect(-8, -31, 16, 19, 5);
+    context.fill();
+    context.stroke();
+    context.strokeStyle = "rgba(255,255,255,.82)";
+    context.lineWidth = 2;
+    context.beginPath();
+    context.moveTo(-6, -17);
+    context.lineTo(6, -17);
+    context.stroke();
+    context.strokeStyle = appearance.scarf;
+    context.lineWidth = 4;
+    context.beginPath();
+    context.moveTo(-4, -29);
+    context.lineTo(4, -29);
+    context.lineTo(6, -25);
+    context.stroke();
+
+    context.save();
+    context.translate(7, -28);
+    context.rotate(-0.88 + wave);
+    context.strokeStyle = outline;
+    context.lineWidth = 5.5;
+    context.beginPath();
+    context.moveTo(0, 0);
+    context.lineTo(0, -6);
+    context.stroke();
+    context.strokeStyle = appearance.jacket;
+    context.lineWidth = 3.5;
+    context.stroke();
+    context.strokeStyle = appearance.skin;
+    context.lineWidth = 3.6;
+    context.beginPath();
+    context.moveTo(0, -5);
+    context.lineTo(0, -10);
+    context.stroke();
+    context.fillStyle = appearance.skin;
+    context.beginPath();
+    context.arc(0, -11, 2.2, 0, Math.PI * 2);
+    context.fill();
+    context.restore();
+
+    context.strokeStyle = outline;
+    context.lineWidth = 5.3;
+    context.beginPath();
+    context.moveTo(-7, -28);
+    context.lineTo(-11, -21);
+    context.lineTo(-8, -17);
+    context.stroke();
+    context.strokeStyle = appearance.jacket;
+    context.lineWidth = 3.4;
+    context.beginPath();
+    context.moveTo(-7, -28);
+    context.lineTo(-11, -21);
+    context.stroke();
+    context.strokeStyle = appearance.skin;
+    context.lineWidth = 3;
+    context.beginPath();
+    context.moveTo(-11, -21);
+    context.lineTo(-8, -17);
+    context.stroke();
+
+    if (appearance.hairStyle === "hood") {
+      context.fillStyle = appearance.jacket;
+      context.strokeStyle = outline;
+      context.lineWidth = 2;
+      context.beginPath();
+      context.ellipse(0, -38, 10.5, 11, 0, Math.PI, Math.PI * 2);
+      context.lineTo(10, -31);
+      context.quadraticCurveTo(0, -26, -10, -31);
+      context.closePath();
+      context.fill();
+      context.stroke();
+    }
+
+    context.fillStyle = appearance.skin;
+    context.strokeStyle = outline;
+    context.lineWidth = 1.8;
+    context.beginPath();
+    context.arc(0, -38, 7.8, 0, Math.PI * 2);
+    context.fill();
+    context.stroke();
+
+    context.fillStyle = appearance.hair;
+    if (appearance.hairStyle === "swept") {
+      context.beginPath();
+      context.moveTo(-7, -39);
+      context.quadraticCurveTo(-9, -48, -1, -47);
+      context.quadraticCurveTo(6, -48, 8, -42);
+      context.lineTo(3, -41);
+      context.lineTo(-2, -43);
+      context.lineTo(-6, -39);
+      context.closePath();
+      context.fill();
+    } else if (appearance.hairStyle === "bob") {
+      context.beginPath();
+      context.arc(0, -39, 8.5, Math.PI, Math.PI * 2);
+      context.lineTo(8, -31);
+      context.lineTo(5, -33);
+      context.lineTo(-6, -33);
+      context.lineTo(-9, -31);
+      context.closePath();
+      context.fill();
+      context.fillRect(-8, -40, 3, 8);
+    } else if (appearance.hairStyle === "curly") {
+      [-6, -2, 2, 6].forEach((offset, index) => {
+        context.beginPath();
+        context.arc(offset, -44 + (index % 2) * 1.5, 3.2, 0, Math.PI * 2);
+        context.fill();
+      });
+    } else if (appearance.hairStyle === "beanie") {
+      context.fillStyle = appearance.scarf;
+      context.strokeStyle = outline;
+      context.lineWidth = 1.6;
+      context.beginPath();
+      context.roundRect(-8, -47, 16, 8, 3);
+      context.fill();
+      context.stroke();
+      context.fillStyle = appearance.jacket;
+      context.beginPath();
+      context.arc(0, -47, 2, 0, Math.PI * 2);
+      context.fill();
+    }
+
+    context.fillStyle = "rgba(211, 97, 88, .42)";
+    context.beginPath();
+    context.arc(-4.8, -36, 1.4, 0, Math.PI * 2);
+    context.arc(4.8, -36, 1.4, 0, Math.PI * 2);
+    context.fill();
+
+    context.strokeStyle = outline;
+    context.lineWidth = 1.4;
+    context.beginPath();
+    if (appearance.expression === "scared") {
+      context.moveTo(-5, -41);
+      context.lineTo(-2.2, -42);
+      context.moveTo(2.2, -42);
+      context.lineTo(5, -41);
+    } else {
+      context.moveTo(-5, -41);
+      context.quadraticCurveTo(-3.5, -42, -2, -41);
+      context.moveTo(2, -41);
+      context.quadraticCurveTo(3.5, -42, 5, -41);
+    }
+    context.stroke();
+
+    context.fillStyle = "#fffdf3";
+    context.beginPath();
+    context.ellipse(-2.6, -38.2, 1.45, appearance.expression === "scared" ? 1.8 : 1.35, 0, 0, Math.PI * 2);
+    context.ellipse(2.6, -38.2, 1.45, appearance.expression === "scared" ? 1.8 : 1.35, 0, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = outline;
+    context.beginPath();
+    context.arc(-2.3, -38, 0.75, 0, Math.PI * 2);
+    context.arc(2.9, -38, 0.75, 0, Math.PI * 2);
+    context.fill();
+
+    context.strokeStyle = "#8b4039";
+    context.lineWidth = 1.5;
+    context.beginPath();
+    if (appearance.expression === "scared") {
+      context.ellipse(0, -33.8, 1.2, 1.8, 0, 0, Math.PI * 2);
+    } else {
+      context.moveTo(-2, -34);
+      context.quadraticCurveTo(0, -32, 2, -34);
+    }
+    context.stroke();
+    context.restore();
   }
 
   function drawBirds() {
