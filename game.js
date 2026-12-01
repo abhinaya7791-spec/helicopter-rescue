@@ -16,6 +16,7 @@
 
   const WORLD_WIDTH = 2600;
   const GROUND_HEIGHT = 62;
+  const BASE_PAD_X = 110;
   const SURVIVOR_STARTS = [280, 690, 1115, 1510, 1975];
   const keys = new Set();
   const survivors = SURVIVOR_STARTS.map((x, index) => ({ x, rescued: false, phase: index * 1.7 }));
@@ -40,8 +41,20 @@
   let player = createPlayer();
   let winch = { length: 0, active: false, carrying: false };
 
-  function createPlayer() {
-    return { x: 110, y: 190, vx: 0, vy: 0, invulnerable: 0, tilt: 0 };
+  function createPlayer(takeoff = false) {
+    return {
+      x: BASE_PAD_X,
+      y: takeoff ? groundY() - 22 : 190,
+      vx: 0,
+      vy: takeoff ? -40 : 0,
+      invulnerable: 0,
+      tilt: 0,
+      flightMode: takeoff ? "takeoff" : "flying",
+      phaseTime: 0,
+      padCooldown: takeoff ? 1.5 : 0,
+      landingStartX: BASE_PAD_X,
+      landingStartY: 0
+    };
   }
 
   function resizeCanvas() {
@@ -75,7 +88,7 @@
       return;
     }
     survivors.forEach((survivor) => { survivor.rescued = false; });
-    player = createPlayer();
+    player = createPlayer(true);
     winch = { length: 0, active: false, carrying: false };
     cameraX = 0;
     rescued = 0;
@@ -121,17 +134,81 @@
   function update(delta) {
     const horizontal = Number(keys.has("ArrowRight") || keys.has("d")) - Number(keys.has("ArrowLeft") || keys.has("a"));
     const vertical = Number(keys.has("ArrowDown") || keys.has("s")) - Number(keys.has("ArrowUp") || keys.has("w"));
+
+    player.padCooldown = Math.max(0, player.padCooldown - delta);
+
+    if (player.flightMode === "landed") {
+      if (horizontal !== 0 || vertical < 0) {
+        player.flightMode = "takeoff";
+        player.phaseTime = 0;
+        player.padCooldown = 1.5;
+        player.vy = -40;
+      } else {
+        player.x = BASE_PAD_X;
+        player.y = groundY() - 22;
+        player.vx = 0;
+        player.vy = 0;
+        player.tilt = 0;
+        updateWorld(delta);
+        return;
+      }
+    }
+
+    if (player.flightMode === "landing") {
+      if (horizontal !== 0 || vertical < 0) {
+        player.flightMode = "flying";
+        player.phaseTime = 0;
+      } else {
+        player.phaseTime += delta;
+        const progress = clamp(player.phaseTime / 0.85, 0, 1);
+        const eased = progress * progress * (3 - 2 * progress);
+        player.x = player.landingStartX + (BASE_PAD_X - player.landingStartX) * eased;
+        player.y = player.landingStartY + (groundY() - 22 - player.landingStartY) * eased;
+        player.vx = 0;
+        player.vy = 0;
+        player.tilt = 0;
+        if (progress === 1) player.flightMode = "landed";
+        updateWorld(delta);
+        return;
+      }
+    }
+
     const acceleration = 660;
     const drag = Math.pow(0.06, delta);
     player.vx = (player.vx + horizontal * acceleration * delta) * drag;
     player.vy = (player.vy + vertical * acceleration * delta) * drag;
+    if (player.flightMode === "takeoff") {
+      player.phaseTime += delta;
+      player.vy -= 760 * delta;
+      if (player.phaseTime >= 1.15) {
+        player.flightMode = "flying";
+        player.phaseTime = 0;
+      }
+    }
     player.vx = clamp(player.vx, -230, 230);
     player.vy = clamp(player.vy, -205, 205);
     player.x = clamp(player.x + player.vx * delta, 62, WORLD_WIDTH - 60);
-    player.y = clamp(player.y + player.vy * delta, 72, groundY() - 65);
+    const floorLimit = player.flightMode === "takeoff" ? groundY() - 22 : groundY() - 65;
+    player.y = clamp(player.y + player.vy * delta, 72, floorLimit);
     player.tilt = clamp(player.vx / 230, -1, 1) * 0.12;
     player.invulnerable = Math.max(0, player.invulnerable - delta);
 
+    if (player.flightMode === "flying"
+      && player.padCooldown === 0
+      && vertical > 0
+      && Math.abs(player.x - BASE_PAD_X) < 48
+      && player.y >= groundY() - 145
+      && Math.abs(player.vx) < 48) {
+      player.flightMode = "landing";
+      player.phaseTime = 0;
+      player.landingStartX = player.x;
+      player.landingStartY = player.y;
+    }
+
+    updateWorld(delta);
+  }
+
+  function updateWorld(delta) {
     const targetCamera = clamp(player.x - width * 0.38, 0, WORLD_WIDTH - width);
     cameraX += (targetCamera - cameraX) * Math.min(delta * 4, 1);
     updateWinch(delta);
@@ -354,12 +431,38 @@
       context.fillRect(x, y, 2 + (x % 3), 2);
     }
 
+    drawHelipad(BASE_PAD_X, groundY());
+
     for (let x = 35; x < WORLD_WIDTH; x += 92) {
-      const survivorNearby = SURVIVOR_STARTS.some((siteX) => Math.abs(siteX - x) < 91);
-      if (survivorNearby) continue;
+      const landmarkNearby = Math.abs(BASE_PAD_X - x) < 92
+        || SURVIVOR_STARTS.some((siteX) => Math.abs(siteX - x) < 91);
+      if (landmarkNearby) continue;
       const variation = Math.floor(x / 92) % 5;
       drawPine(x, groundY() + 3, 0.86 + variation * 0.075, variation);
     }
+  }
+
+  function drawHelipad(x, y) {
+    context.fillStyle = "#526864";
+    context.strokeStyle = "#dce6c8";
+    context.lineWidth = 2;
+    context.beginPath();
+    context.ellipse(x, y + 3, 38, 11, 0, 0, Math.PI * 2);
+    context.fill();
+    context.stroke();
+    context.fillStyle = "#f4d45b";
+    context.font = "bold 13px Arial, sans-serif";
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.fillText("H", x, y + 3);
+    context.strokeStyle = "rgba(243, 224, 124, .75)";
+    context.lineWidth = 1;
+    context.beginPath();
+    context.moveTo(x - 31, y + 3);
+    context.lineTo(x - 24, y + 3);
+    context.moveTo(x + 24, y + 3);
+    context.lineTo(x + 31, y + 3);
+    context.stroke();
   }
 
   function drawPine(x, y, scale, variation = 0) {
@@ -473,8 +576,18 @@
   function drawHelicopter() {
     if (player.invulnerable > 0 && Math.floor(elapsedTime * 12) % 2 === 0) return;
     context.save();
-    context.translate(player.x, player.y);
+    const activeFlight = gameState === "playing" && player.flightMode !== "landed";
+    const speed = clamp((Math.abs(player.vx) + Math.abs(player.vy)) / 230, 0, 1);
+    const vibration = activeFlight
+      ? (Math.sin(elapsedTime * 47) + Math.sin(elapsedTime * 69) * 0.35) * (0.18 + speed * 0.2)
+      : 0;
+    const hover = activeFlight && player.flightMode === "flying"
+      ? Math.sin(elapsedTime * 2.8) * 1.5
+      : 0;
+    context.translate(player.x + vibration * 0.45, player.y + hover + vibration);
     context.rotate(player.tilt);
+
+    drawExhaust();
 
     context.fillStyle = "rgba(25, 45, 54, .24)";
     context.beginPath();
@@ -572,6 +685,32 @@
     drawTailRotor();
     drawMainRotor();
     context.restore();
+  }
+
+  function drawExhaust() {
+    if (gameState !== "playing" || player.flightMode === "landed") return;
+    for (let index = 0; index < 3; index += 1) {
+      const phase = (elapsedTime * 1.35 + index / 3) % 1;
+      const x = -34 - phase * 17;
+      const y = 5 + Math.sin(elapsedTime * 8 + index * 2.1) * 1.8;
+      const radius = 1.6 + phase * 2.7;
+      const alpha = (1 - phase) * 0.32;
+      const puff = context.createRadialGradient(x, y, 0, x, y, radius);
+      puff.addColorStop(0, `rgba(255, 242, 213, ${alpha})`);
+      puff.addColorStop(0.55, `rgba(235, 239, 223, ${alpha * 0.7})`);
+      puff.addColorStop(1, "rgba(224, 234, 224, 0)");
+      context.fillStyle = puff;
+      context.beginPath();
+      context.arc(x, y, radius, 0, Math.PI * 2);
+      context.fill();
+    }
+
+    if (player.flightMode === "takeoff") {
+      context.fillStyle = `rgba(255, 171, 83, ${0.35 + Math.sin(elapsedTime * 24) * 0.12})`;
+      context.beginPath();
+      context.arc(-35, 1, 1.5, 0, Math.PI * 2);
+      context.fill();
+    }
   }
 
   function drawLandingGear() {
@@ -733,7 +872,7 @@
   function drawTailRotor() {
     context.save();
     context.translate(-59, -6);
-    context.rotate(elapsedTime * 30);
+    context.rotate(elapsedTime * 48);
     context.fillStyle = "rgba(255,255,255,.85)";
     context.strokeStyle = "#263b4a";
     context.lineWidth = 1;
@@ -763,7 +902,7 @@
     context.beginPath();
     context.ellipse(0, 0, 49, 5.5, 0, 0, Math.PI * 2);
     context.fill();
-    context.rotate(elapsedTime * 19);
+    context.rotate(elapsedTime * 36);
     context.fillStyle = "#edf3ef";
     context.strokeStyle = "#354858";
     context.lineWidth = 1.2;
