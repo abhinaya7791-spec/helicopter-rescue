@@ -17,6 +17,9 @@
   const WORLD_WIDTH = 2600;
   const GROUND_HEIGHT = 62;
   const BASE_PAD_X = 110;
+  const RESCUE_RANGE = 34;
+  const RESCUE_ATTACHMENT_OFFSET = 24;
+  const MAX_WINCH_LENGTH = 270;
   const SURVIVOR_STARTS = [280, 690, 1115, 1510, 1975];
   const SURVIVOR_APPEARANCES = [
     { jacket: "#f06b4d", pants: "#354b64", skin: "#edbd91", hair: "#50372c", pack: "#bd3d39", scarf: "#f5c64c", hairStyle: "swept", expression: "scared" },
@@ -29,6 +32,9 @@
   const survivors = SURVIVOR_STARTS.map((x, index) => ({
     x,
     rescued: false,
+    rescuing: false,
+    liftY: 0,
+    liftProgress: 0,
     phase: index * 1.7,
     appearance: SURVIVOR_APPEARANCES[index]
   }));
@@ -51,7 +57,13 @@
   let lives = 3;
   let gameState = "ready";
   let player = createPlayer();
-  let winch = { length: 0, active: false, carrying: false };
+  let winch = createWinch();
+  let rescueNotification = { text: "", time: 0 };
+  let rescueParticles = [];
+
+  function createWinch() {
+    return { length: 0, state: "idle", target: null, pickupLength: 0 };
+  }
 
   function createPlayer(takeoff = false) {
     return {
@@ -99,9 +111,16 @@
       overlay.classList.add("is-hidden");
       return;
     }
-    survivors.forEach((survivor) => { survivor.rescued = false; });
+    survivors.forEach((survivor) => {
+      survivor.rescued = false;
+      survivor.rescuing = false;
+      survivor.liftY = 0;
+      survivor.liftProgress = 0;
+    });
     player = createPlayer(true);
-    winch = { length: 0, active: false, carrying: false };
+    winch = createWinch();
+    rescueNotification = { text: "", time: 0 };
+    rescueParticles = [];
     cameraX = 0;
     rescued = 0;
     lives = 3;
@@ -223,37 +242,100 @@
   function updateWorld(delta) {
     const targetCamera = clamp(player.x - width * 0.38, 0, WORLD_WIDTH - width);
     cameraX += (targetCamera - cameraX) * Math.min(delta * 4, 1);
+    rescueNotification.time = Math.max(0, rescueNotification.time - delta);
+    rescueParticles.forEach((particle) => {
+      particle.x += particle.vx * delta;
+      particle.y += particle.vy * delta;
+      particle.vy += 34 * delta;
+      particle.life -= delta;
+    });
+    rescueParticles = rescueParticles.filter((particle) => particle.life > 0);
     updateWinch(delta);
     updateBirds(delta);
     checkCollisions();
   }
 
+  function getRescueCandidate() {
+    const requiredLength = groundY() - RESCUE_ATTACHMENT_OFFSET - (player.y + 12);
+    if (requiredLength < 18 || requiredLength > MAX_WINCH_LENGTH) return null;
+    return survivors.find((survivor) => !survivor.rescued
+      && !survivor.rescuing
+      && Math.abs(survivor.x - player.x) < RESCUE_RANGE);
+  }
+
   function updateWinch(delta) {
     const pressingSpace = keys.has(" ") || keys.has("Space");
-    if (pressingSpace && !winch.carrying) {
-      winch.active = true;
-      winch.length = Math.min(winch.length + 240 * delta, 198);
-      const survivor = survivors.find((person) => !person.rescued
-        && Math.abs(person.x - player.x) < 34
-        && player.y + winch.length >= groundY() - 15);
-      if (survivor) {
-        survivor.rescued = true;
-        rescued += 1;
-        winch.carrying = true;
-        updateHud();
+    if (winch.state === "idle" && pressingSpace) {
+      const candidate = getRescueCandidate();
+      if (candidate) {
+        winch.state = "lowering";
+        winch.target = candidate;
+        winch.length = 0;
       }
-    } else {
-      winch.active = false;
     }
 
-    if (!winch.active || winch.carrying) {
-      winch.length = Math.max(0, winch.length - 300 * delta);
-      if (winch.length === 0) winch.carrying = false;
+    if (winch.state === "lowering") {
+      const requiredLength = groundY() - RESCUE_ATTACHMENT_OFFSET - (player.y + 12);
+      if (!pressingSpace
+        || !winch.target
+        || winch.target.rescued
+        || Math.abs(winch.target.x - player.x) >= RESCUE_RANGE
+        || requiredLength > MAX_WINCH_LENGTH) {
+        winch.state = "retracting";
+        winch.target = null;
+      } else {
+        winch.length = Math.min(requiredLength, winch.length + 250 * delta);
+        if (winch.length >= requiredLength - 0.1) {
+          winch.state = "lifting";
+          winch.target.rescuing = true;
+          winch.target.liftY = groundY();
+          winch.target.liftProgress = 0;
+          winch.pickupLength = winch.length;
+          rescueNotification = { text: "SURVIVOR SECURED", time: 1.1 };
+        }
+      }
+    } else if (winch.state === "lifting") {
+      const target = winch.target;
+      winch.length = Math.max(0, winch.length - 175 * delta);
+      if (target) {
+        target.liftY = groundY() - (winch.pickupLength - winch.length);
+        target.liftProgress = 1 - winch.length / winch.pickupLength;
+      }
+      if (winch.length === 0 && target) {
+        target.rescuing = false;
+        target.rescued = true;
+        target.liftProgress = 0;
+        rescued += 1;
+        spawnRescueBurst();
+        rescueNotification = { text: "SURVIVOR RESCUED!", time: 2.2 };
+        winch = createWinch();
+        updateHud();
+      }
+    } else if (winch.state === "retracting") {
+      winch.length = Math.max(0, winch.length - 340 * delta);
+      if (winch.length === 0) winch = createWinch();
     }
 
     if (rescued === survivors.length) {
       gameState = "won";
       setOverlay("mission complete!", "Every hiker is safe. You are a valley rescue hero.", "FLY AGAIN");
+    }
+  }
+
+  function spawnRescueBurst() {
+    const colors = ["#ffe36b", "#fff8d8", "#8ce3c2", "#ff8c68"];
+    for (let index = 0; index < 14; index += 1) {
+      const angle = index / 14 * Math.PI * 2;
+      const speed = 34 + (index % 4) * 13;
+      rescueParticles.push({
+        x: player.x,
+        y: player.y - 7,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 16,
+        life: 0.68 + (index % 3) * 0.08,
+        maxLife: 0.84,
+        color: colors[index % colors.length]
+      });
     }
   }
 
@@ -287,10 +369,13 @@
     context.save();
     context.translate(-cameraX, 0);
     drawGround();
+    drawRescueZone();
     drawRescueSites();
     drawBirds();
     drawHelicopter();
+    drawRescueParticles();
     context.restore();
+    drawRescueNotification();
   }
 
   function drawSky() {
@@ -522,6 +607,8 @@
   }
 
   function drawRescueSites() {
+    const candidate = getRescueCandidate();
+    const activeTarget = winch.target;
     survivors.forEach((survivor) => {
       if (survivor.rescued) return;
       const y = groundY();
@@ -531,29 +618,125 @@
       context.beginPath();
       context.ellipse(survivor.x, y - 1, 26, 6, 0, 0, Math.PI * 2);
       context.fill();
-      drawPerson(survivor, y);
-      if (Math.abs(survivor.x - player.x) < 78) {
-        context.fillStyle = "rgba(22, 43, 46, .78)";
+      if (candidate === survivor || activeTarget === survivor) {
+        const pulse = 0.6 + Math.sin(ambientTime * 5) * 0.15;
+        context.strokeStyle = `rgba(255, 231, 125, ${pulse})`;
+        context.lineWidth = 2;
         context.beginPath();
-        context.roundRect(survivor.x - 47, y - 68, 94, 19, 5);
+        context.ellipse(survivor.x, y - 3, 24, 6, 0, 0, Math.PI * 2);
+        context.stroke();
+      }
+      drawPerson(survivor, survivor.rescuing ? survivor.liftY : y);
+
+      const horizontalDistance = Math.abs(survivor.x - player.x);
+      let prompt = "";
+      if (survivor.rescuing) {
+        prompt = "LIFTING TO SAFETY";
+      } else if (activeTarget === survivor && winch.state === "lowering") {
+        prompt = "WINCH LOWERING";
+      } else if (candidate === survivor) {
+        prompt = "HOLD SPACE";
+      } else if (horizontalDistance < 78) {
+        prompt = horizontalDistance < RESCUE_RANGE ? "DESCEND TO RESCUE" : "MOVE CLOSER";
+      }
+      if (prompt) {
+        context.font = "8px Consolas, monospace";
+        const labelWidth = Math.max(82, context.measureText(prompt).width + 18);
+        context.fillStyle = "rgba(22, 43, 46, .82)";
+        context.beginPath();
+        context.roundRect(survivor.x - labelWidth / 2, y - 68, labelWidth, 19, 5);
         context.fill();
         context.fillStyle = "#f4f3d9";
-        context.font = "9px Consolas, monospace";
         context.textAlign = "center";
-        context.fillText("HOLD SPACE", survivor.x, y - 55);
+        context.fillText(prompt, survivor.x, y - 55);
       }
     });
   }
 
+  function drawRescueZone() {
+    const ready = Boolean(getRescueCandidate() || winch.target);
+    const zoneY = groundY() - 5;
+    const pulse = 0.5 + Math.sin(ambientTime * 4) * 0.12;
+    const glow = context.createRadialGradient(player.x, zoneY, 2, player.x, zoneY, 48);
+    glow.addColorStop(0, ready ? `rgba(255, 226, 115, ${pulse * 0.3})` : "rgba(172, 234, 224, .16)");
+    glow.addColorStop(1, "rgba(172, 234, 224, 0)");
+    context.fillStyle = glow;
+    context.beginPath();
+    context.ellipse(player.x, zoneY, 48, 14, 0, 0, Math.PI * 2);
+    context.fill();
+
+    context.save();
+    context.setLineDash([5, 5]);
+    context.lineDashOffset = -ambientTime * 8;
+    context.strokeStyle = ready ? "rgba(255, 235, 153, .86)" : "rgba(236, 250, 243, .42)";
+    context.lineWidth = 1.5;
+    context.beginPath();
+    context.ellipse(player.x, zoneY, 36, 10, 0, 0, Math.PI * 2);
+    context.stroke();
+    context.setLineDash([]);
+
+    if (winch.state === "lowering" || winch.state === "lifting") {
+      context.strokeStyle = "rgba(255, 241, 178, .35)";
+      context.lineWidth = 1;
+      context.beginPath();
+      context.moveTo(player.x, player.y + 23);
+      context.lineTo(player.x, zoneY - 11);
+      context.stroke();
+    }
+    context.restore();
+  }
+
+  function drawRescueParticles() {
+    rescueParticles.forEach((particle) => {
+      const alpha = clamp(particle.life / particle.maxLife, 0, 1);
+      const radius = 1.5 + alpha * 1.8;
+      context.globalAlpha = alpha;
+      context.fillStyle = particle.color;
+      context.beginPath();
+      context.arc(particle.x, particle.y, radius, 0, Math.PI * 2);
+      context.fill();
+      context.beginPath();
+      context.moveTo(particle.x, particle.y - radius * 2);
+      context.lineTo(particle.x + radius * 0.6, particle.y);
+      context.lineTo(particle.x, particle.y + radius * 2);
+      context.lineTo(particle.x - radius * 0.6, particle.y);
+      context.closePath();
+      context.fill();
+    });
+    context.globalAlpha = 1;
+  }
+
+  function drawRescueNotification() {
+    if (rescueNotification.time <= 0) return;
+    const alpha = Math.min(1, rescueNotification.time / 0.28);
+    const y = 76 - Math.min(1, rescueNotification.time / 0.25) * 5;
+    context.save();
+    context.globalAlpha = alpha;
+    context.fillStyle = "rgba(18, 43, 49, .88)";
+    context.strokeStyle = "rgba(151, 237, 199, .88)";
+    context.lineWidth = 1;
+    context.beginPath();
+    context.roundRect(width / 2 - 112, y, 224, 34, 8);
+    context.fill();
+    context.stroke();
+    context.fillStyle = "#a9f0cf";
+    context.font = "bold 11px Consolas, monospace";
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.fillText(rescueNotification.text, width / 2, y + 17);
+    context.restore();
+  }
+
   function drawPerson(survivor, ground) {
     const { x, phase, appearance } = survivor;
-    const bob = Math.sin(ambientTime * 2.8 + phase) * 1.2;
+    const bob = survivor.rescuing ? 0 : Math.sin(ambientTime * 2.8 + phase) * 1.2;
     const wave = Math.sin(ambientTime * 4.5 + phase) * 0.42;
     const step = Math.sin(ambientTime * 2.8 + phase) * 0.7;
     const outline = "#293b4b";
 
     context.save();
     context.translate(x, ground + bob);
+    if (survivor.rescuing) context.scale(1 - survivor.liftProgress * 0.28, 1 - survivor.liftProgress * 0.28);
     context.lineCap = "round";
     context.lineJoin = "round";
 
@@ -801,16 +984,28 @@
     context.fill();
 
     if (winch.length > 1) {
+      const hookX = 4 + (winch.target ? winch.target.x - player.x : 0);
       context.strokeStyle = "#263a49";
-      context.lineWidth = 2.2;
+      context.lineWidth = 3;
       context.beginPath();
       context.moveTo(4, 12);
-      context.lineTo(4, 12 + winch.length);
+      context.lineTo(hookX, 12 + winch.length);
+      context.stroke();
+      context.strokeStyle = "#f4d36a";
+      context.lineWidth = 1.2;
+      context.beginPath();
+      context.moveTo(4, 13);
+      context.lineTo(hookX, 12 + winch.length);
       context.stroke();
       context.fillStyle = "#f4c84c";
+      context.strokeStyle = "#263a49";
+      context.lineWidth = 1.6;
       context.beginPath();
-      context.arc(4, 12 + winch.length, 4, 0, Math.PI * 2);
+      context.arc(hookX, 12 + winch.length + 2, 3.2, Math.PI * 0.1, Math.PI * 1.8);
+      context.lineTo(hookX, 12 + winch.length);
+      context.closePath();
       context.fill();
+      context.stroke();
     }
 
     drawLandingGear();
