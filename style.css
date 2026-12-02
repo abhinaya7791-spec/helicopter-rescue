@@ -75,6 +75,7 @@ button { font: inherit; }
 .screen-actions { display: grid; gap: 8px; }
 .title-screen .screen-actions { grid-template-columns: 1fr 1fr; gap: 6px; }
 .title-screen #title-start-button { grid-column: 1 / -1; }
+.title-screen #statistics-open { grid-column: 1 / -1; }
 .title-screen .primary-button { min-height: 41px; }
 .title-screen .secondary-button { min-height: 34px; }
 .title-screen .overlay-hint { margin-top: 5px; font-size: 9px; }
@@ -109,6 +110,19 @@ kbd { display: inline-grid; min-width: 19px; height: 20px; place-items: center; 
 .mission-summary > span { display: grid; align-content: center; gap: 6px; min-height: 57px; padding: 8px 4px; border: 1px solid rgba(192,212,233,.14); border-radius: 7px; background: rgba(255,255,255,.04); }
 .mission-summary small { color: #8b9eaa; font: 8px Consolas, monospace; letter-spacing: .3px; }
 .mission-summary strong { color: #a4f0d0; font: 600 11px "Trebuchet MS", sans-serif; }
+.statistics-screen { width: min(520px, 100%); }
+.statistics-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; margin: 18px 0 14px; }
+.stat-card { display: grid; align-content: center; gap: 7px; min-height: 68px; padding: 10px; border: 1px solid rgba(192,212,233,.14); border-radius: 8px; background: linear-gradient(145deg, rgba(255,255,255,.055), rgba(141,224,194,.035)); animation: stat-enter .35s ease both; }
+.stat-card:nth-child(2n) { animation-delay: .04s; }
+.stat-card:nth-child(3n) { animation-delay: .08s; }
+.stat-card small { color: #96a9b2; font: 8px Consolas, monospace; letter-spacing: .45px; }
+.stat-card strong { color: #a4f0d0; font: 700 18px "Trebuchet MS", sans-serif; }
+.stat-card.level-stat { min-height: 60px; }
+.statistics-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.statistics-actions .secondary-button { margin-top: 0; }
+.reset-button { min-height: 40px; border: 1px solid rgba(255,154,136,.28); border-radius: 7px; background: rgba(255,94,77,.08); color: #ffb0a1; font: 600 9px Consolas, monospace; letter-spacing: .6px; cursor: pointer; }
+.reset-button:hover { background: rgba(255,94,77,.16); border-color: rgba(255,154,136,.48); }
+@keyframes stat-enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 .success-burst { color: #f4d36a; font-size: 28px; animation: success-pulse 1.5s ease-in-out infinite; }
 @keyframes success-pulse { 50% { transform: scale(1.2) rotate(12deg); text-shadow: 0 0 20px rgba(244,211,106,.7); } }
 .danger-eyebrow { color: #ff9a88; }
@@ -184,6 +198,10 @@ kbd { display: inline-grid; min-width: 19px; height: 20px; place-items: center; 
   .title-emblem span { font-size: 18px; }
   .level-cards { grid-template-columns: 1fr; }
   .level-card { min-height: 92px; }
+  .statistics-grid { gap: 5px; }
+  .stat-card { min-height: 58px; padding: 8px 6px; }
+  .stat-card strong { font-size: 15px; }
+  .statistics-actions { grid-template-columns: 1fr; }
   .mission-summary { gap: 4px; }
   .mission-summary small { font-size: 7px; }
   .mission-summary strong { font-size: 9px; }

@@ -41,8 +41,28 @@
                   <button id="title-start-button" class="primary-button" type="button">START GAME <span aria-hidden="true">↗</span></button>
                   <button id="how-to-button" class="secondary-button" type="button">HOW TO PLAY</button>
                   <button id="level-select-open" class="secondary-button" type="button">LEVEL SELECT</button>
+                  <button id="statistics-open" class="secondary-button" type="button">STATISTICS</button>
                 </div>
                 <p class="overlay-hint">A rescue mission is ready when you are.</p>
+              </section>
+
+              <section class="overlay-card screen-panel statistics-screen" data-panel="statistics" hidden>
+                <span class="eyebrow">PILOT RECORD · LOCAL ARCHIVE</span>
+                <h1 tabindex="-1">Mission statistics</h1>
+                <div class="statistics-grid">
+                  <div class="stat-card"><small>MISSIONS COMPLETED</small><strong id="stat-missions">0</strong></div>
+                  <div class="stat-card"><small>SURVIVORS RESCUED</small><strong id="stat-rescued">0</strong></div>
+                  <div class="stat-card"><small>SAFE LANDINGS</small><strong id="stat-landings">0</strong></div>
+                  <div class="stat-card"><small>BEST COMPLETION</small><strong id="stat-best-time">--:--</strong></div>
+                  <div class="stat-card level-stat"><small>LEVEL 1 BEST</small><strong id="stat-best-level-1">0</strong></div>
+                  <div class="stat-card level-stat"><small>LEVEL 2 BEST</small><strong id="stat-best-level-2">0</strong></div>
+                  <div class="stat-card level-stat"><small>LEVEL 1 FASTEST</small><strong id="stat-time-level-1">--:--</strong></div>
+                  <div class="stat-card level-stat"><small>LEVEL 2 FASTEST</small><strong id="stat-time-level-2">--:--</strong></div>
+                </div>
+                <div class="statistics-actions">
+                  <button id="statistics-back" class="secondary-button" type="button">BACK TO MAIN MENU</button>
+                  <button id="statistics-reset" class="reset-button" type="button">RESET STATISTICS</button>
+                </div>
               </section>
 
               <section class="overlay-card screen-panel" data-panel="instructions" hidden>

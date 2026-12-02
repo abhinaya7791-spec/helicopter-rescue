@@ -9,6 +9,9 @@
   const titleStartButton = document.querySelector("#title-start-button");
   const howToButton = document.querySelector("#how-to-button");
   const levelSelectOpenButton = document.querySelector("#level-select-open");
+  const statisticsOpenButton = document.querySelector("#statistics-open");
+  const statisticsBackButton = document.querySelector("#statistics-back");
+  const statisticsResetButton = document.querySelector("#statistics-reset");
   const instructionsBackButton = document.querySelector("#instructions-back");
   const levelSelectBackButton = document.querySelector("#level-select-back");
   const selectLevelOneButton = document.querySelector("#select-level-one");
@@ -62,6 +65,14 @@
   const gameoverScore = document.querySelector("#gameover-score");
   const gameoverSurvivors = document.querySelector("#gameover-survivors");
   const gameoverProgress = document.querySelector("#gameover-progress");
+  const statMissions = document.querySelector("#stat-missions");
+  const statRescued = document.querySelector("#stat-rescued");
+  const statLandings = document.querySelector("#stat-landings");
+  const statBestTime = document.querySelector("#stat-best-time");
+  const statBestLevel1 = document.querySelector("#stat-best-level-1");
+  const statBestLevel2 = document.querySelector("#stat-best-level-2");
+  const statTimeLevel1 = document.querySelector("#stat-time-level-1");
+  const statTimeLevel2 = document.querySelector("#stat-time-level-2");
 
   const GROUND_HEIGHT = 62;
   const MAX_HEALTH = 3;
@@ -166,6 +177,9 @@
   let scorePopups = [];
   let soundEnabled = false;
   let audioContext = null;
+  let missionCompletionRecorded = false;
+
+  const STATISTICS_STORAGE_KEY = "helicopterRescue.playerStatistics";
 
   function createSurvivors() {
     return level.survivorStarts.map((x, index) => ({
@@ -189,6 +203,118 @@
       x: obstacle.baseX,
       y: obstacle.baseY
     }));
+  }
+
+  function createDefaultStatistics() {
+    return {
+      missionsCompleted: 0,
+      totalSurvivorsRescued: 0,
+      successfulSafeLandings: 0,
+      bestScores: { 1: 0, 2: 0 },
+      bestCompletionTimes: { 1: null, 2: null },
+      overallBestCompletionTime: null
+    };
+  }
+
+  function loadStatistics() {
+    const defaults = createDefaultStatistics();
+    try {
+      const stored = window.localStorage.getItem(STATISTICS_STORAGE_KEY);
+      if (!stored) return defaults;
+      const parsed = JSON.parse(stored);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return defaults;
+
+      const safeInteger = (value) => Number.isInteger(value) && value >= 0 ? value : 0;
+      const safeCompletionTime = (value) => Number.isFinite(value) && value >= 0 ? value : null;
+      return {
+        missionsCompleted: safeInteger(parsed.missionsCompleted),
+        totalSurvivorsRescued: safeInteger(parsed.totalSurvivorsRescued),
+        successfulSafeLandings: safeInteger(parsed.successfulSafeLandings),
+        bestScores: {
+          1: safeInteger(parsed.bestScores && parsed.bestScores[1]),
+          2: safeInteger(parsed.bestScores && parsed.bestScores[2])
+        },
+        bestCompletionTimes: {
+          1: safeCompletionTime(parsed.bestCompletionTimes && parsed.bestCompletionTimes[1]),
+          2: safeCompletionTime(parsed.bestCompletionTimes && parsed.bestCompletionTimes[2])
+        },
+        overallBestCompletionTime: safeCompletionTime(parsed.overallBestCompletionTime)
+      };
+    } catch (_error) {
+      return defaults;
+    }
+  }
+
+  let playerStatistics = loadStatistics();
+
+  function saveStatistics() {
+    try {
+      window.localStorage.setItem(STATISTICS_STORAGE_KEY, JSON.stringify(playerStatistics));
+    } catch (_error) {
+      // Statistics remain available for the current session if browser storage is unavailable.
+    }
+  }
+
+  function updatePersonalBestScore() {
+    const levelBest = playerStatistics.bestScores[currentLevel] || 0;
+    if (score <= levelBest) return;
+    playerStatistics.bestScores[currentLevel] = score;
+    saveStatistics();
+  }
+
+  function recordSurvivorRescue() {
+    playerStatistics.totalSurvivorsRescued += 1;
+    saveStatistics();
+  }
+
+  function recordSafeLanding() {
+    playerStatistics.successfulSafeLandings += 1;
+    saveStatistics();
+  }
+
+  function recordMissionCompletion() {
+    if (missionCompletionRecorded) return;
+    missionCompletionRecorded = true;
+    playerStatistics.missionsCompleted += 1;
+    playerStatistics.bestScores[currentLevel] = Math.max(
+      playerStatistics.bestScores[currentLevel] || 0,
+      score
+    );
+
+    const completionTime = Math.max(0, level.timeLimit - missionTimeRemaining);
+    const levelBest = playerStatistics.bestCompletionTimes[currentLevel];
+    if (levelBest === null || completionTime < levelBest) {
+      playerStatistics.bestCompletionTimes[currentLevel] = completionTime;
+    }
+    if (playerStatistics.overallBestCompletionTime === null
+      || completionTime < playerStatistics.overallBestCompletionTime) {
+      playerStatistics.overallBestCompletionTime = completionTime;
+    }
+    saveStatistics();
+  }
+
+  function updateStatisticsScreen() {
+    statMissions.textContent = playerStatistics.missionsCompleted.toLocaleString("en-US");
+    statRescued.textContent = playerStatistics.totalSurvivorsRescued.toLocaleString("en-US");
+    statLandings.textContent = playerStatistics.successfulSafeLandings.toLocaleString("en-US");
+    statBestTime.textContent = playerStatistics.overallBestCompletionTime === null
+      ? "--:--"
+      : formatTime(playerStatistics.overallBestCompletionTime);
+    statBestLevel1.textContent = playerStatistics.bestScores[1].toLocaleString("en-US");
+    statBestLevel2.textContent = playerStatistics.bestScores[2].toLocaleString("en-US");
+    statTimeLevel1.textContent = playerStatistics.bestCompletionTimes[1] === null
+      ? "--:--"
+      : formatTime(playerStatistics.bestCompletionTimes[1]);
+    statTimeLevel2.textContent = playerStatistics.bestCompletionTimes[2] === null
+      ? "--:--"
+      : formatTime(playerStatistics.bestCompletionTimes[2]);
+  }
+
+  function resetStatistics() {
+    if (!window.confirm("Reset all saved Helicopter Rescue statistics? This cannot be undone.")) return;
+    playerStatistics = createDefaultStatistics();
+    saveStatistics();
+    updateStatisticsScreen();
   }
 
   function configureLevel() {
@@ -250,6 +376,7 @@
       title: "Helicopter Rescue main menu",
       instructions: "How to play instructions",
       "level-select": "Choose a rescue level",
+      statistics: "Player mission statistics",
       "level-intro": `Level ${currentLevel} mission briefing`,
       pause: "Mission paused",
       win: "Mission complete",
@@ -284,6 +411,7 @@
   function resetMission(takeoff) {
     configureLevel();
     keys.clear();
+    missionCompletionRecorded = false;
     player = createPlayer(takeoff);
     winch = createWinch();
     rescueNotification = { text: "", tone: "success", time: 0 };
@@ -512,6 +640,7 @@
       scoreChip.classList.remove("is-scoring");
       requestAnimationFrame(() => scoreChip.classList.add("is-scoring"));
     }
+    if (scoreChange > 0) updatePersonalBestScore();
     updateHud();
   }
 
@@ -529,6 +658,7 @@
     if (timeBonus > 0) {
       awardPoints(timeBonus, player.x, player.y - 36, "TIME BONUS", 22);
     }
+    recordMissionCompletion();
     gameState = "won";
     updateHud();
     winEyebrow.textContent = currentLevel === 2 ? "SUMMIT SECURED · MISSION ACCOMPLISHED" : "MISSION ACCOMPLISHED";
@@ -712,6 +842,7 @@
       spawnLandingDust(player.x, contact.surfaceY);
       showGameMessage("SAFE LANDING", "success", 1.8);
       awardPoints(SAFE_LANDING_POINTS, player.x, player.y, "SAFE LANDING");
+      recordSafeLanding();
       playSound("landing");
       if (pad === level.pads[0] && rescued === survivors.length) {
         completeMission();
@@ -820,6 +951,7 @@
         if (!target.rescued) {
           target.rescued = true;
           rescued += 1;
+          recordSurvivorRescue();
           awardPoints(RESCUE_POINTS, player.x, player.y, "RESCUE");
           playSound("rescue");
           spawnRescueBurst();
@@ -2237,7 +2369,7 @@
     if (event.key === "Escape") {
       if (gameState === "playing") togglePause();
       else if (gameState === "paused") resumeGame();
-      else if (gameState === "instructions" || gameState === "level-select") showMainMenu();
+      else if (gameState === "instructions" || gameState === "level-select" || gameState === "statistics") showMainMenu();
     }
     keys.add(key);
   });
@@ -2259,6 +2391,15 @@
     updatePauseButton();
     showScreen("level-select");
   });
+  statisticsOpenButton.addEventListener("click", () => {
+    gameState = "statistics";
+    keys.clear();
+    updatePauseButton();
+    updateStatisticsScreen();
+    showScreen("statistics");
+  });
+  statisticsBackButton.addEventListener("click", showMainMenu);
+  statisticsResetButton.addEventListener("click", resetStatistics);
   instructionsBackButton.addEventListener("click", showMainMenu);
   levelSelectBackButton.addEventListener("click", showMainMenu);
   selectLevelOneButton.addEventListener("click", () => selectLevel(1));
@@ -2279,6 +2420,7 @@
   resizeCanvas();
   updateLevelPresentation();
   updateHud();
+  updateStatisticsScreen();
   updatePauseButton();
   showScreen("title");
   requestAnimationFrame(animationLoop);
