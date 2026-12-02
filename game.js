@@ -117,7 +117,7 @@
         { x: 580, width: 106, height: 155 },
         { x: 1260, width: 128, height: 190 },
         { x: 1730, width: 112, height: 170 },
-        { x: 2505, width: 134, height: 205 }
+        { x: 2505, width: 134, height: 145 }
       ],
       birds: [
         { x: 1090, y: 126, speed: 43, phase: 0.7 },

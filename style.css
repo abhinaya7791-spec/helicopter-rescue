@@ -179,6 +179,7 @@ kbd { display: inline-grid; min-width: 19px; height: 20px; place-items: center; 
   .overlay-card { padding: 23px 18px 19px; }
   .game-overlay { padding: 10px; }
   .title-screen { padding: 8px 18px; }
+  .game-title { font-size: 22px !important; letter-spacing: -1px !important; }
   .title-emblem { width: 34px; height: 34px; margin: 8px auto 2px; }
   .title-emblem span { font-size: 18px; }
   .level-cards { grid-template-columns: 1fr; }
