@@ -115,8 +115,7 @@
       birds: [
         { x: 760, y: 155, speed: 22, phase: 0 },
         { x: 1750, y: 185, speed: 25, phase: 2.4 }
-      ],
-      movingObstacles: []
+      ]
     },
     2: {
       name: "MOUNTAIN RESCUE",
@@ -139,12 +138,6 @@
       birds: [
         { x: 1090, y: 126, speed: 43, phase: 0.7 },
         { x: 2630, y: 174, speed: 48, phase: 2.8 }
-      ],
-      movingObstacles: [
-        { baseX: 760, baseY: 210, rangeX: 42, rangeY: 48, radius: 25, speed: 1.15, phase: 0.3 },
-        { baseX: 1515, baseY: 250, rangeX: 55, rangeY: 58, radius: 29, speed: 0.92, phase: 2.1 },
-        { baseX: 2260, baseY: 180, rangeX: 48, rangeY: 52, radius: 26, speed: 1.28, phase: 4.2 },
-        { baseX: 2970, baseY: 265, rangeX: 58, rangeY: 42, radius: 30, speed: 1.03, phase: 5.4 }
       ]
     }
   };
@@ -168,7 +161,6 @@
   let level = LEVELS[currentLevel];
   let survivors = createSurvivors();
   let birds = createBirds();
-  let movingObstacles = createMovingObstacles();
   let rescued = 0;
   let health = MAX_HEALTH;
   let score = 0;
@@ -211,14 +203,6 @@
 
   function createBirds() {
     return level.birds.map((bird) => ({ ...bird, baseX: bird.x }));
-  }
-
-  function createMovingObstacles() {
-    return level.movingObstacles.map((obstacle) => ({
-      ...obstacle,
-      x: obstacle.baseX,
-      y: obstacle.baseY
-    }));
   }
 
   function createDefaultStatistics() {
@@ -442,7 +426,6 @@
     level = LEVELS[currentLevel];
     survivors = createSurvivors();
     birds = createBirds();
-    movingObstacles = createMovingObstacles();
   }
 
   function createWinch() {
@@ -586,7 +569,7 @@
     introTitle.textContent = currentLevel === 1 ? "Rescue Training" : "Mountain emergency";
     introMessage.textContent = currentLevel === 1
       ? "Rescue five hikers, then return to BASE and land safely."
-      : "Rescue five climbers, avoid moving rockfalls, and return to BASE before the four-minute countdown ends.";
+      : "Rescue five climbers, navigate rock obstacles, and return to BASE before the four-minute countdown ends.";
     introHazard.innerHTML = currentLevel === 1
       ? "<b>03</b> Learn the controls at your own pace"
       : "<b>03</b> Beat the four-minute countdown";
@@ -684,13 +667,13 @@
       : "Five climbers are stranded across the high mountain pass.";
     objectiveDetail.textContent = currentLevel === 1
       ? "Extract all five hikers, then return to the marked BASE pad for a gentle touchdown."
-      : "Avoid moving rockfalls, extract all five climbers, then land safely at BASE before the four-minute timer expires.";
+      : "Navigate rock obstacles, extract all five climbers, then land safely at BASE before the four-minute timer expires.";
     captionObjective.textContent = currentLevel === 1
       ? "RESCUE FIVE SURVIVORS. RETURN TO BASE."
-      : "FIVE CLIMBERS. MOVING ROCKFALLS. RETURN TO BASE.";
+      : "FIVE CLIMBERS. ROCK OBSTACLES. RETURN TO BASE.";
     safetyNote.innerHTML = currentLevel === 1
       ? "<strong>Training flight</strong><br>Only a few slow birds and low rock outcrops. Take your time."
-      : "<strong>Mountain emergency</strong><br>Fast birds, narrow landing platforms, and moving rockfalls.";
+      : "<strong>Mountain emergency</strong><br>Fast birds, narrow landing platforms, and rock outcrops.";
   }
 
   function togglePause() {
@@ -991,15 +974,7 @@
     updateTransientEffects(delta);
     updateWinch(delta);
     updateBirds(delta);
-    updateMovingObstacles();
     checkCollisions();
-  }
-
-  function updateMovingObstacles() {
-    movingObstacles.forEach((obstacle) => {
-      obstacle.x = obstacle.baseX + Math.sin(elapsedTime * obstacle.speed + obstacle.phase) * obstacle.rangeX;
-      obstacle.y = obstacle.baseY + Math.sin(elapsedTime * obstacle.speed * 0.72 + obstacle.phase) * obstacle.rangeY;
-    });
   }
 
   function updateTransientEffects(delta) {
@@ -1196,16 +1171,6 @@
 
       damagePlayer("COLLISION DETECTED", obstacle.x, player.y);
     }
-
-    for (const obstacle of movingObstacles) {
-      const overlapsX = Math.abs(player.x - obstacle.x) < HELICOPTER_HALF_WIDTH + obstacle.radius;
-      const overlapsY = Math.abs(player.y - obstacle.y) < HELICOPTER_HALF_HEIGHT + obstacle.radius;
-      if (!overlapsX || !overlapsY) continue;
-
-      player.x = previousX;
-      player.y = previousY;
-      damagePlayer("COLLISION DETECTED", obstacle.x, obstacle.y);
-    }
   }
 
   function damagePlayer(message, impactX, impactY) {
@@ -1237,7 +1202,6 @@
     context.translate(-cameraX, 0);
     drawGround();
     drawRockObstacles();
-    drawMovingObstacles();
     drawRescueZone();
     drawRescueSites();
     drawBirds();
@@ -1606,46 +1570,6 @@
         context.closePath();
         context.fill();
       }
-    });
-  }
-
-  function drawMovingObstacles() {
-    movingObstacles.forEach((obstacle) => {
-      context.save();
-      context.translate(obstacle.x, obstacle.y);
-      context.rotate(Math.sin(elapsedTime * obstacle.speed + obstacle.phase) * 0.13);
-      context.fillStyle = "rgba(22, 38, 52, .22)";
-      context.beginPath();
-      context.ellipse(3, obstacle.radius * 0.8, obstacle.radius * 1.2, obstacle.radius * 0.38, 0, 0, Math.PI * 2);
-      context.fill();
-      const rock = context.createLinearGradient(-obstacle.radius, -obstacle.radius, obstacle.radius, obstacle.radius);
-      rock.addColorStop(0, "#b2c4c6");
-      rock.addColorStop(0.48, "#718a98");
-      rock.addColorStop(1, "#3d596d");
-      context.fillStyle = rock;
-      context.strokeStyle = "#314a5c";
-      context.lineWidth = 2;
-      context.beginPath();
-      for (let point = 0; point < 8; point += 1) {
-        const angle = point / 8 * Math.PI * 2 - Math.PI / 2;
-        const scale = point % 2 === 0 ? 1 : 0.77;
-        const x = Math.cos(angle) * obstacle.radius * scale;
-        const y = Math.sin(angle) * obstacle.radius * scale;
-        if (point === 0) context.moveTo(x, y);
-        else context.lineTo(x, y);
-      }
-      context.closePath();
-      context.fill();
-      context.stroke();
-      context.fillStyle = "rgba(237, 247, 246, .82)";
-      context.beginPath();
-      context.moveTo(-obstacle.radius * 0.62, -obstacle.radius * 0.32);
-      context.lineTo(-obstacle.radius * 0.08, -obstacle.radius);
-      context.lineTo(obstacle.radius * 0.5, -obstacle.radius * 0.35);
-      context.lineTo(obstacle.radius * 0.07, -obstacle.radius * 0.49);
-      context.closePath();
-      context.fill();
-      context.restore();
     });
   }
 
