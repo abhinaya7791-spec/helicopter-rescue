@@ -12,6 +12,9 @@
   const statisticsOpenButton = document.querySelector("#statistics-open");
   const achievementsOpenButton = document.querySelector("#achievements-open");
   const achievementsBackButton = document.querySelector("#achievements-back");
+  const missionsOpenButton = document.querySelector("#missions-open");
+  const missionsBackButton = document.querySelector("#missions-back");
+  const missionList = document.querySelector("#mission-list");
   const statisticsBackButton = document.querySelector("#statistics-back");
   const statisticsResetButton = document.querySelector("#statistics-reset");
   const instructionsBackButton = document.querySelector("#instructions-back");
@@ -35,6 +38,7 @@
   const healthCount = document.querySelector("#health-count");
   const scoreCount = document.querySelector("#score-count");
   const timerCount = document.querySelector("#timer-count");
+  const activeMissionName = document.querySelector("#active-mission-name");
   const progressLabel = document.querySelector("#progress-label");
   const progressBar = document.querySelector("#progress-bar");
   const missionStatus = document.querySelector("#mission-status");
@@ -209,6 +213,7 @@
 
   const STATISTICS_STORAGE_KEY = "helicopterRescue.playerStatistics";
   const ACHIEVEMENTS_STORAGE_KEY = "helicopterRescue.achievements";
+  const MISSIONS_STORAGE_KEY = "helicopterRescue.missions";
   const ACHIEVEMENTS = [
     { id: "first-rescue", icon: "✦", title: "First Rescue", description: "Rescue your first survivor." },
     { id: "rescue-hero", icon: "★", title: "Rescue Hero", description: "Rescue 5 survivors in total." },
@@ -217,6 +222,13 @@
     { id: "speed-pilot", icon: "»", title: "Speed Pilot", description: "Finish a mission ahead of target time." },
     { id: "high-scorer", icon: "◆", title: "High Scorer", description: "Achieve a score of 1,000 or more." },
     { id: "master-rescuer", icon: "♛", title: "Master Rescuer", description: "Complete both levels successfully." }
+  ];
+  const MISSIONS = [
+    { id: "emergency-rescue", title: "Emergency Rescue", level: 1, rating: "★☆☆", description: "Rescue all hikers and make a safe return.", primary: "Rescue 5 survivors", bonus: "Complete with no collision" },
+    { id: "medical-evac", title: "Medical Evacuation", level: 1, rating: "★★☆", description: "Extract the final hiker before the emergency timer expires.", primary: "Rescue the mission team", bonus: "Land safely within the time limit" },
+    { id: "time-challenge", title: "Time Challenge", level: 1, rating: "★★★", description: "Race through the valley and finish with time remaining.", primary: "Complete Level 1 quickly", bonus: "Keep helicopter health intact" },
+    { id: "multiple-rescue", title: "Multiple Survivor Rescue", level: 2, rating: "★★★", description: "Plan a route across five mountain rescue points.", primary: "Rescue 5 climbers", bonus: "Avoid all moving obstacles" },
+    { id: "danger-zone", title: "Dangerous Zone Rescue", level: 2, rating: "★★★★", description: "Extract the team through the obstacle course.", primary: "Complete Level 2 safely", bonus: "Finish in hard or extreme mode" }
   ];
 
   function createSurvivors() {
@@ -366,6 +378,70 @@
   let playerAchievements = loadAchievements();
   let achievementNotificationTimer = 0;
   let recentlyUnlockedAchievement = null;
+
+  function loadMissionProgress() {
+    try {
+      const parsed = JSON.parse(window.localStorage.getItem(MISSIONS_STORAGE_KEY) || "{}");
+      const completed = parsed.completed && typeof parsed.completed === "object"
+        ? parsed.completed
+        : {};
+      return {
+        completed: Object.fromEntries(
+          MISSIONS.filter((mission) => Boolean(completed[mission.id])).map((mission) => [mission.id, true])
+        ),
+        selectedId: MISSIONS.some((mission) => mission.id === parsed.selectedId)
+          ? parsed.selectedId
+          : "emergency-rescue"
+      };
+    } catch (_error) {
+      return { completed: {}, selectedId: "emergency-rescue" };
+    }
+  }
+
+  let missionProgress = loadMissionProgress();
+  let activeMissionId = missionProgress.selectedId;
+  let missionRewardCollected = false;
+
+  function saveMissionProgress() {
+    try {
+      window.localStorage.setItem(MISSIONS_STORAGE_KEY, JSON.stringify({
+        completed: missionProgress.completed,
+        selectedId: activeMissionId
+      }));
+    } catch (_error) {
+      // Mission progress remains available for the current session if storage is unavailable.
+    }
+  }
+
+  function isMissionUnlocked(mission, index) {
+    if (index === 0) return true;
+    return Boolean(missionProgress.completed[MISSIONS[index - 1].id]);
+  }
+
+  function updateMissionScreen() {
+    missionList.replaceChildren();
+    MISSIONS.forEach((mission, index) => {
+      const unlocked = isMissionUnlocked(mission, index);
+      const completed = Boolean(missionProgress.completed[mission.id]);
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = `mission-card ${unlocked ? "" : "is-locked"} ${activeMissionId === mission.id ? "is-selected" : ""}`;
+      card.disabled = !unlocked;
+      card.innerHTML = `
+        <strong>${completed ? "✓ " : ""}${mission.title}</strong>
+        <span class="mission-rating">${mission.rating} · LEVEL ${mission.level}</span>
+        <small>${mission.description}</small>
+        <small>Primary: ${mission.primary}</small>
+        <small>Bonus: ${mission.bonus}</small>`;
+      card.addEventListener("click", () => {
+        activeMissionId = mission.id;
+        missionProgress.selectedId = mission.id;
+        saveMissionProgress();
+        updateMissionScreen();
+      });
+      missionList.appendChild(card);
+    });
+  }
 
   function saveAchievements() {
     try {
@@ -567,6 +643,7 @@
       "level-select": "Choose a rescue level",
       statistics: "Player mission statistics",
       achievements: "Pilot achievements",
+      missions: "Advanced mission selection",
       "level-intro": `Level ${currentLevel} mission briefing`,
       pause: "Mission paused",
       win: "Mission complete",
@@ -613,8 +690,19 @@
     health = MAX_HEALTH;
     score = 0;
     missionTimeRemaining = level.timeLimit;
-    lastTimerDisplay = level.timeLimit;
+    const activeMission = MISSIONS.find((mission) => mission.id === activeMissionId);
+    if (activeMission && activeMission.level === currentLevel) {
+      if (activeMissionId === "medical-evac" && currentLevel === 1) {
+        missionTimeRemaining = Math.min(level.timeLimit, 240);
+      } else if (activeMissionId === "time-challenge" && currentLevel === 1) {
+        missionTimeRemaining = Math.min(level.timeLimit, 180);
+      } else if (activeMissionId === "danger-zone" && currentLevel === 2) {
+        missionTimeRemaining = Math.min(level.timeLimit, 210);
+      }
+    }
+    lastTimerDisplay = missionTimeRemaining;
     elapsedTime = 0;
+    missionRewardCollected = false;
   }
 
   function startGame() {
@@ -915,6 +1003,8 @@
 
   function updateHud() {
     rescuedCount.textContent = `${rescued} / ${survivors.length}`;
+    const activeMission = MISSIONS.find((mission) => mission.id === activeMissionId) || MISSIONS[0];
+    if (activeMissionName) activeMissionName.textContent = activeMission.title;
     healthCount.textContent = `${health} / ${MAX_HEALTH}`;
     scoreCount.textContent = score.toLocaleString("en-US");
     timerCount.textContent = formatTime(missionTimeRemaining);
@@ -989,6 +1079,13 @@
     awardPoints(COMPLETION_POINTS, player.x, player.y - 36, "MISSION BONUS");
     if (timeBonus > 0) {
       awardPoints(timeBonus, player.x, player.y - 36, "TIME BONUS", 22);
+    }
+    if (!missionRewardCollected) {
+      missionRewardCollected = true;
+      const mission = MISSIONS.find((item) => item.id === activeMissionId) || MISSIONS[0];
+      awardPoints(125, player.x, player.y - 36, "MISSION MEDAL", 44);
+      missionProgress.completed[mission.id] = true;
+      saveMissionProgress();
     }
     recordMissionCompletion();
     gameState = "won";
@@ -3142,7 +3239,7 @@
     if (event.key === "Escape") {
       if (gameState === "playing") togglePause();
       else if (gameState === "paused") resumeGame();
-      else if (gameState === "instructions" || gameState === "level-select" || gameState === "statistics" || gameState === "achievements") showMainMenu();
+      else if (gameState === "instructions" || gameState === "level-select" || gameState === "statistics" || gameState === "achievements" || gameState === "missions") showMainMenu();
     }
     keys.add(key);
   });
@@ -3181,6 +3278,14 @@
     showScreen("achievements");
   });
   achievementsBackButton.addEventListener("click", showMainMenu);
+  missionsOpenButton.addEventListener("click", () => {
+    gameState = "missions";
+    keys.clear();
+    updatePauseButton();
+    updateMissionScreen();
+    showScreen("missions");
+  });
+  missionsBackButton.addEventListener("click", showMainMenu);
   instructionsBackButton.addEventListener("click", showMainMenu);
   levelSelectBackButton.addEventListener("click", showMainMenu);
   const difficultyButtons = Array.from(document.querySelectorAll(".difficulty-button"));
@@ -3240,6 +3345,7 @@
   updateHud();
   updateStatisticsScreen();
   updateAchievementScreen();
+  updateMissionScreen();
   updatePauseButton();
   showScreen("title");
   requestAnimationFrame(animationLoop);

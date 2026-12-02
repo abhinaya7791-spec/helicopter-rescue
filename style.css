@@ -81,6 +81,7 @@ button { font: inherit; }
 .title-screen #title-start-button { grid-column: 1 / -1; }
 .title-screen #statistics-open { grid-column: 1 / -1; }
 .title-screen #achievements-open { grid-column: 1 / -1; }
+.title-screen #missions-open { grid-column: 1 / -1; }
 .title-screen .primary-button { min-height: 41px; }
 .title-screen .secondary-button { min-height: 34px; }
 .title-screen .overlay-hint { margin-top: 5px; font-size: 9px; }
@@ -149,6 +150,15 @@ kbd { display: inline-grid; min-width: 19px; height: 20px; place-items: center; 
 .achievement-card.is-new .achievement-icon { animation: badge-unlock .72s ease both; }
 .achievement-notification { position: absolute; z-index: 5; top: 70px; left: 50%; width: min(330px, calc(100% - 28px)); padding: 11px 14px; border: 1px solid rgba(244,211,106,.55); border-radius: 9px; background: rgba(24,43,52,.96); color: #f6e5a2; text-align: center; font: 700 10px Consolas, monospace; letter-spacing: .35px; box-shadow: 0 12px 35px rgba(7,19,27,.38); opacity: 0; transform: translate(-50%, -12px); pointer-events: none; transition: opacity .25s, transform .25s; }
 .achievement-notification.is-visible { opacity: 1; transform: translate(-50%, 0); }
+ .mission-screen { width: min(560px, 100%); }
+ .mission-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 16px 0 12px; }
+ .mission-card { display: grid; gap: 6px; min-height: 116px; padding: 10px; border: 1px solid rgba(192,212,233,.14); border-radius: 9px; background: rgba(255,255,255,.035); color: #dce8e7; text-align: left; cursor: pointer; }
+ .mission-card.is-locked { opacity: .52; filter: saturate(.45); cursor: not-allowed; }
+ .mission-card.is-selected { border-color: rgba(244,211,106,.65); background: rgba(244,211,106,.08); }
+ .mission-card strong { color: #f4df98; font: 700 9px Consolas, monospace; letter-spacing: .3px; }
+ .mission-card small { color: #9babb4; font-size: 9px; line-height: 1.45; }
+ .mission-card .mission-rating { color: #8de0c2; font: 700 8px Consolas, monospace; }
+ .mission-hud-chip { max-width: 170px; }
 @keyframes badge-unlock { 0% { transform: scale(.55) rotate(-18deg); } 55% { transform: scale(1.2) rotate(8deg); } 100% { transform: scale(1) rotate(0); } }
 .success-burst { color: #f4d36a; font-size: 28px; animation: success-pulse 1.5s ease-in-out infinite; }
 @keyframes success-pulse { 50% { transform: scale(1.2) rotate(12deg); text-shadow: 0 0 20px rgba(244,211,106,.7); } }
@@ -232,6 +242,8 @@ kbd { display: inline-grid; min-width: 19px; height: 20px; place-items: center; 
   .stat-card strong { font-size: 15px; }
   .statistics-actions { grid-template-columns: 1fr; }
   .achievement-grid { grid-template-columns: 1fr; }
+  .mission-list { grid-template-columns: 1fr; }
+  .mission-hud-chip { max-width: 110px; }
   .mission-summary { gap: 4px; }
   .mission-summary small { font-size: 7px; }
   .mission-summary strong { font-size: 9px; }
