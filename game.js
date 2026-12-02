@@ -1091,16 +1091,26 @@
     recordMissionCompletion();
     gameState = "won";
     updateHud();
-    winEyebrow.textContent = currentLevel === 2 ? "SUMMIT SECURED · MISSION ACCOMPLISHED" : "MISSION ACCOMPLISHED";
-    winTitle.textContent = currentLevel === 2 ? "Mountain rescue complete!" : "Everyone is safe!";
-    winMessage.textContent = currentLevel === 2
-      ? "Every climber is home. You conquered the mountain rescue."
-      : "A perfect rescue. Everyone is back at base.";
-    winScore.textContent = score.toLocaleString("en-US");
-    winSurvivors.textContent = `${rescued} / ${survivors.length}`;
-    winLanding.textContent = "SAFE AT BASE";
-    nextLevelButton.hidden = currentLevel !== 1;
-    winReplayButton.textContent = `REPLAY LEVEL ${currentLevel}`;
+   winEyebrow.textContent = currentLevel === 3
+  ? "ALL MISSIONS ACCOMPLISHED"
+  : currentLevel === 2
+    ? "SUMMIT SECURED · MISSION ACCOMPLISHED"
+    : "MISSION ACCOMPLISHED";
+
+winTitle.textContent = currentLevel === 3
+  ? "ALL LEVELS COMPLETED!"
+  : currentLevel === 2
+    ? "Mountain rescue complete!"
+    : "Everyone is safe!";
+
+winMessage.textContent = currentLevel === 3
+  ? "Congratulations! You successfully completed all three rescue levels. You are a Helicopter Rescue Champion!"
+  : currentLevel === 2
+    ? "Every climber is home. You conquered the mountain rescue."
+    : "A perfect rescue. Everyone is back at base.";
+
+nextLevelButton.hidden = currentLevel >= 3;
+winReplayButton.textContent = `REPLAY LEVEL ${currentLevel}`;
     updatePauseButton();
     showScreen("win");
     playSound("complete");
