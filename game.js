@@ -161,6 +161,18 @@
   let rotorSpinAngle = 0;
   let tailSpinAngle = 0;
   let rotorSpeed = 36;
+  let weatherWind = 0.18;
+  let weatherRain = 0.08;
+  let weatherTransition = 0;
+  const weatherParticles = Array.from({ length: 72 }, (_, index) => ({
+    x: (index * 79) % 900,
+    y: (index * 53) % 500,
+    speed: 18 + (index % 7) * 5,
+    drift: 8 + (index % 5) * 3,
+    length: 4 + (index % 4) * 2,
+    alpha: 0.08 + (index % 5) * 0.018,
+    type: index % 3
+  }));
   let currentLevel = 1;
   let level = LEVELS[currentLevel];
   let survivors = createSurvivors();
@@ -972,12 +984,37 @@
     tailSpinAngle = rotorSpinAngle * 1.72;
   }
 
+  function updateWeather(delta) {
+    if (level.environment === "mountain") {
+      weatherWind += (0.58 - weatherWind) * Math.min(delta * 0.18, 1);
+      weatherRain += (0.38 - weatherRain) * Math.min(delta * 0.12, 1);
+    } else {
+      weatherWind += (0.18 - weatherWind) * Math.min(delta * 0.15, 1);
+      weatherRain += (0.08 - weatherRain) * Math.min(delta * 0.12, 1);
+    }
+    weatherTransition = (weatherTransition + delta) % 1000;
+
+    weatherParticles.forEach((particle) => {
+      particle.x += (particle.drift + weatherWind * 34) * delta;
+      particle.y += particle.speed * weatherRain * 2.4 * delta;
+      if (particle.x > width + 30) {
+        particle.x = -30;
+        particle.y = (particle.y + 137) % height;
+      }
+      if (particle.y > height + 20) {
+        particle.y = -20;
+        particle.x = (particle.x + 211) % (width + 40);
+      }
+    });
+  }
+
   function animationLoop(timestamp) {
     const delta = previousTime ? Math.min((timestamp - previousTime) / 1000, 0.035) : 0;
     previousTime = timestamp;
     if (gameState !== "paused") {
       ambientTime += delta;
       updateRotorAnimation(delta);
+      updateWeather(delta);
     }
     if (gameState === "playing") {
       elapsedTime += delta;
@@ -1392,6 +1429,7 @@
     drawCrashEffects();
     drawScorePopups();
     context.restore();
+    drawWeatherParticles();
     const vignette = context.createRadialGradient(
       width * 0.5,
       height * 0.48,
@@ -1410,6 +1448,49 @@
     drawRescueNotification();
   }
 
+  function drawWeatherParticles() {
+    context.save();
+    context.lineWidth = 1;
+    weatherParticles.forEach((particle) => {
+      if (particle.type !== 0 && weatherRain < 0.15) return;
+      const rainActive = level.environment === "mountain" && weatherRain > 0.18;
+      if (rainActive && particle.type !== 2) {
+        const streak = 10 + particle.length * 1.8;
+        context.strokeStyle = `rgba(205, 223, 229, ${particle.alpha * weatherRain})`;
+        context.beginPath();
+        context.moveTo(particle.x, particle.y);
+        context.lineTo(particle.x - streak * 0.28, particle.y + streak);
+        context.stroke();
+      } else {
+        context.strokeStyle = level.environment === "mountain"
+          ? `rgba(223, 237, 236, ${particle.alpha * weatherWind})`
+          : `rgba(247, 244, 209, ${particle.alpha * weatherWind})`;
+        context.beginPath();
+        context.moveTo(particle.x, particle.y);
+        context.lineTo(particle.x + particle.length * (weatherWind * 2.8 + 0.8), particle.y);
+        context.stroke();
+      }
+    });
+
+    const indicatorX = width - 76;
+    const indicatorY = height - 29;
+    const direction = weatherWind > 0.35 ? 1 : 1;
+    context.strokeStyle = "rgba(232, 244, 238, .58)";
+    context.fillStyle = "rgba(232, 244, 238, .58)";
+    context.lineWidth = 1.4;
+    context.beginPath();
+    context.moveTo(indicatorX - 18, indicatorY);
+    context.lineTo(indicatorX + 18 * direction, indicatorY);
+    context.stroke();
+    context.beginPath();
+    context.moveTo(indicatorX + 18 * direction, indicatorY);
+    context.lineTo(indicatorX + 11 * direction, indicatorY - 4);
+    context.moveTo(indicatorX + 18 * direction, indicatorY);
+    context.lineTo(indicatorX + 11 * direction, indicatorY + 4);
+    context.stroke();
+    context.restore();
+  }
+
   function drawSky() {
     const sky = context.createLinearGradient(0, 0, 0, height);
     if (level.environment === "mountain") {
@@ -1425,6 +1506,11 @@
     }
     context.fillStyle = sky;
     context.fillRect(0, 0, width, height);
+
+    if (level.environment === "mountain") {
+      context.fillStyle = "rgba(75, 92, 111, .11)";
+      context.fillRect(0, height * 0.18, width, height * 0.48);
+    }
 
     const atmospherePulse = 0.018 + Math.sin(ambientTime * 0.18) * 0.006;
     context.fillStyle = level.environment === "mountain"
@@ -1470,7 +1556,7 @@
     const cloudSpan = width + 180;
     for (let i = 0; i < 11; i += 1) {
       const baseX = i * cloudSpan / 11 + 12;
-      const speed = 5 + (i % 4) * 1.4;
+      const speed = (5 + (i % 4) * 1.4) * (0.7 + weatherWind * 1.25);
       const cloudX = ((baseX + ambientTime * speed - cameraX * 0.08 + 70) % cloudSpan + cloudSpan) % cloudSpan - 70;
       const cloudY = height * (0.105 + (i % 4) * 0.075);
       const scale = 0.62 + (i % 4) * 0.15;
@@ -1633,7 +1719,7 @@
       context.lineWidth = 1;
       for (let x = 25; x < level.worldWidth; x += 71) {
         const offset = Math.sin(x * 0.034) * 7;
-        const windSway = Math.sin(ambientTime * 2.4 + x * 0.02) * 2.2;
+        const windSway = Math.sin(ambientTime * (2.4 + weatherWind) + x * 0.02) * (2.2 + weatherWind * 5);
         context.beginPath();
         context.moveTo(x, groundY() + 12 + offset);
         context.lineTo(x + 14 + windSway, groundY() + 19 + offset);
@@ -1644,7 +1730,7 @@
       context.fillStyle = "rgba(222, 232, 161, .52)";
       for (let x = 14; x < level.worldWidth; x += 29) {
         const y = groundY() + 13 + (Math.sin(x * 12.4) + 1) * 7;
-        const sway = Math.sin(ambientTime * 2.8 + x * 0.035) * 2.3;
+        const sway = Math.sin(ambientTime * (2.8 + weatherWind) + x * 0.035) * (2.3 + weatherWind * 3.5);
         context.fillRect(x + sway, y, 2 + (x % 3), 2);
       }
     }
