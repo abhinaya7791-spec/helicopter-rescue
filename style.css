@@ -6,9 +6,9 @@
   font-synthesis: none;
   text-rendering: optimizeLegibility;
 }
-
+ 
 * { box-sizing: border-box; }
-
+ 
 body {
   min-width: 320px;
   min-height: 100vh;
@@ -17,9 +17,9 @@ body {
     radial-gradient(ellipse at 48% 12%, rgba(35, 57, 78, .35), transparent 49%),
     #101a2a;
 }
-
+ 
 button { font: inherit; }
-
+ 
 .game-shell { width: min(1216px, calc(100% - 64px)); margin: 0 auto; }
 .topbar { height: 85px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(192, 212, 233, .12); }
 .brand { display: flex; align-items: center; gap: 12px; color: #f0f5fa; text-decoration: none; font: 600 13px "Trebuchet MS", sans-serif; letter-spacing: 1.15px; }
@@ -35,7 +35,7 @@ button { font: inherit; }
 .sound-button:hover { background: rgba(44,64,78,.9); }
 .sound-button:focus-visible, button:focus-visible { outline: 2px solid #9ce8ca; outline-offset: 3px; }
 .status-dot { width: 7px; height: 7px; background: #84dfbd; border-radius: 50%; box-shadow: 0 0 10px rgba(132, 223, 189, .7); }
-
+ 
 .game-layout { display: grid; grid-template-columns: minmax(0, 1fr) 272px; gap: 30px; align-items: center; padding: 46px 0 36px; }
 .game-column { min-width: 0; }
 .game-frame { position: relative; overflow: hidden; aspect-ratio: 1.56; border: 1px solid rgba(176, 202, 220, .2); border-radius: 12px; background: linear-gradient(180deg, #4b9fd2, #c8e1d9 72%, #f5e2bd); box-shadow: 0 26px 75px rgba(0, 0, 0, .28); }
@@ -197,7 +197,7 @@ kbd { display: inline-grid; min-width: 19px; height: 20px; place-items: center; 
 .failure-mark { display: grid; width: 40px; height: 40px; place-items: center; margin: 14px auto 0; border: 1px solid rgba(255,124,104,.45); border-radius: 50%; background: rgba(255,94,77,.12); color: #ff9a88; font: 700 20px Consolas, monospace; }
 .game-caption { display: flex; justify-content: space-between; gap: 12px; padding: 14px 2px 0; color: #748397; font-size: 9px; letter-spacing: .6px; }
 .caption-icon { padding-right: 5px; color: #8de0c2; font-size: 12px; }
-
+ 
 .mission-panel { align-self: stretch; padding: 14px 0; }
 .mission-panel h2 { margin: 12px 0 10px; color: #f2f6f7; font: 600 32px/1.12 "Trebuchet MS", sans-serif; letter-spacing: -1.4px; }
 .mission-copy { margin: 0; color: #9daaba; font-size: 12px; line-height: 1.75; }
@@ -228,7 +228,7 @@ kbd { display: inline-grid; min-width: 19px; height: 20px; place-items: center; 
 .safety-note p { margin: 0; color: #8492a1; font-size: 10px; line-height: 1.7; }
 .safety-note strong { color: #cbd6da; font-weight: 600; }
 .footer { display: flex; justify-content: space-between; gap: 15px; min-height: 54px; align-items: center; border-top: 1px solid rgba(192,212,233,.12); color: #6e7c8e; font-size: 8px; letter-spacing: .8px; }
-
+ 
 @media (max-width: 850px) {
   .game-shell { width: min(720px, calc(100% - 36px)); }
   .game-layout { grid-template-columns: 1fr; gap: 23px; padding-top: 28px; }
@@ -242,7 +242,7 @@ kbd { display: inline-grid; min-width: 19px; height: 20px; place-items: center; 
   .controls-card { grid-column: 2; grid-row: 2 / span 2; align-self: end; }
   .safety-note { grid-column: 1; grid-row: 5; }
 }
-
+ 
 @media (max-width: 540px) {
   .game-shell { width: calc(100% - 28px); }
   .topbar { height: 65px; }
@@ -289,11 +289,354 @@ kbd { display: inline-grid; min-width: 19px; height: 20px; place-items: center; 
   .safety-note { margin: 13px 0 0; }
   .footer { font-size: 7px; }
 }
-
+ 
 @media (max-height: 650px) {
   .title-screen .overlay-hint { display: none; }
 }
-
+ 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
+}
+ 
+ 
+ 
+/* =========================================================
+   PHRASE 27 — CINEMATIC MAIN MENU REDESIGN
+   Keeps the existing Canvas scene and game screens intact.
+   ========================================================= */
+ 
+:root {
+  --rescue-mint: #8fe6c7;
+  --rescue-gold: #f4b86a;
+  --rescue-ink: #071521;
+  --rescue-glass: rgba(8, 22, 34, .76);
+}
+ 
+body {
+  background:
+    radial-gradient(ellipse at 50% -10%, rgba(76, 127, 151, .22), transparent 55%),
+    #071521;
+}
+ 
+.game-shell {
+  width: min(1480px, calc(100% - 56px));
+}
+ 
+.topbar {
+  height: 72px;
+  border-bottom-color: rgba(211, 233, 239, .1);
+}
+ 
+.game-layout:has(.cinematic-frame) {
+  display: block;
+  padding: 18px 0 24px;
+}
+ 
+.game-frame.cinematic-frame {
+  height: min(820px, calc(100vh - 112px));
+  min-height: 620px;
+  aspect-ratio: auto;
+  border: 1px solid rgba(206, 231, 236, .2);
+  border-radius: 16px;
+  background: #142a37;
+  box-shadow:
+    0 34px 100px rgba(0, 0, 0, .48),
+    0 0 0 1px rgba(255,255,255,.025) inset;
+  isolation: isolate;
+}
+ 
+.game-frame.cinematic-frame::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg,
+      rgba(3, 15, 25, .88) 0%,
+      rgba(4, 18, 29, .72) 37%,
+      rgba(5, 20, 30, .24) 70%,
+      rgba(5, 20, 30, .12) 100%),
+    linear-gradient(0deg, rgba(3, 14, 23, .5), transparent 42%);
+}
+ 
+.game-frame.cinematic-frame #game-canvas {
+  filter: saturate(1.13) contrast(1.04);
+}
+ 
+.game-frame.cinematic-frame .game-overlay {
+  z-index: 2;
+  display: block;
+  padding: 0;
+  overflow: hidden;
+  background: transparent;
+  backdrop-filter: none;
+}
+ 
+.game-frame.cinematic-frame .title-screen {
+  width: 100% !important;
+  height: 100%;
+  min-height: 0;
+  max-height: none !important;
+  display: grid;
+  grid-template-columns: minmax(420px, 1.12fr) minmax(270px, .68fr);
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(30px, 7vw, 110px);
+  padding: clamp(34px, 6vw, 88px) clamp(32px, 7vw, 110px) !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  text-align: left;
+  overflow: auto;
+}
+ 
+.cinematic-copy {
+  max-width: 650px;
+  align-self: center;
+  animation: rescue-menu-enter .85s cubic-bezier(.2,.75,.2,1) both;
+}
+ 
+.cinematic-kicker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: rgba(222, 239, 237, .76);
+  font: 700 10px/1.4 Consolas, monospace;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+ 
+.cinematic-kicker b {
+  width: 34px;
+  height: 34px;
+  border: 1px solid rgba(143, 230, 199, .65);
+  background: rgba(143, 230, 199, .12);
+  color: var(--rescue-mint);
+  font-size: 11px;
+}
+ 
+.cinematic-copy .game-title {
+  max-width: 720px;
+  margin: 26px 0 15px !important;
+  color: #f7fbfa;
+  font: 800 clamp(48px, 7.1vw, 100px)/.88 "Trebuchet MS", "Segoe UI", sans-serif !important;
+  letter-spacing: -5px !important;
+  text-wrap: balance;
+  text-shadow: 0 12px 44px rgba(0,0,0,.42);
+}
+ 
+.cinematic-copy .game-title strong {
+  display: block;
+  color: var(--rescue-mint);
+  text-shadow: 0 0 34px rgba(143,230,199,.18);
+}
+ 
+.cinematic-subtitle {
+  max-width: 470px !important;
+  margin: 0 0 30px !important;
+  color: rgba(236, 245, 244, .82) !important;
+  font: 500 clamp(13px, 1.35vw, 17px)/1.65 "Segoe UI", sans-serif !important;
+  letter-spacing: .15px;
+}
+ 
+.cinematic-actions {
+  width: min(100%, 540px);
+  max-width: 540px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+ 
+.cinematic-primary {
+  min-height: 62px;
+  grid-column: 1 / -1;
+  padding: 0 22px 0 25px;
+  border: 1px solid rgba(205, 255, 234, .8);
+  border-radius: 7px;
+  background: linear-gradient(110deg, #a4f0d3, #72d3b2);
+  color: #09251f;
+  box-shadow: 0 12px 38px rgba(62, 197, 151, .2);
+  font-size: 12px;
+  letter-spacing: 1.6px;
+}
+ 
+.cinematic-primary:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.08);
+  box-shadow: 0 17px 44px rgba(62, 197, 151, .3);
+}
+ 
+.cinematic-nav {
+  min-height: 54px;
+  grid-template-columns: 38px 1fr;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid rgba(224, 242, 243, .17);
+  border-radius: 7px;
+  background: rgba(7, 24, 37, .66);
+  box-shadow: 0 8px 24px rgba(0,0,0,.12);
+  backdrop-filter: blur(12px);
+}
+ 
+.cinematic-nav:hover,
+.cinematic-nav:focus-visible {
+  transform: translateY(-2px);
+  border-color: rgba(143, 230, 199, .66);
+  background: rgba(16, 47, 58, .9);
+  outline: none;
+}
+ 
+.nav-icon {
+  width: 34px;
+  height: 34px;
+  border-color: rgba(143, 230, 199, .28);
+  border-radius: 6px;
+  background: rgba(143, 230, 199, .08);
+  color: var(--rescue-mint);
+  font-size: 14px;
+}
+ 
+.cinematic-nav small {
+  color: rgba(183, 205, 208, .58);
+  font-size: 8px;
+  letter-spacing: 1px;
+}
+ 
+.cinematic-nav strong {
+  color: #edf7f4;
+  font-size: 9px;
+  letter-spacing: .9px;
+}
+ 
+.live-preview {
+  width: min(100%, 350px);
+  justify-self: end;
+  align-self: end;
+  margin: 0 0 28px;
+  padding: 23px 24px 21px;
+  border: 1px solid rgba(219, 240, 239, .2);
+  border-left: 2px solid var(--rescue-mint);
+  border-radius: 10px;
+  background:
+    linear-gradient(145deg, rgba(10, 31, 43, .91), rgba(8, 23, 34, .72));
+  box-shadow: 0 22px 60px rgba(0,0,0,.28);
+  backdrop-filter: blur(16px);
+  animation: rescue-menu-enter .85s .18s cubic-bezier(.2,.75,.2,1) both;
+}
+ 
+.preview-status {
+  color: rgba(204, 226, 224, .75);
+  font-size: 8px;
+  letter-spacing: 1.5px;
+}
+ 
+.preview-status i {
+  width: 7px;
+  height: 7px;
+  background: var(--rescue-mint);
+  box-shadow: 0 0 14px var(--rescue-mint);
+}
+ 
+.live-preview > strong {
+  margin: 16px 0 5px;
+  color: #f5fbf8;
+  font-size: 23px;
+  letter-spacing: -.5px;
+}
+ 
+.live-preview > p {
+  color: rgba(206, 223, 223, .7);
+  font-size: 11px;
+  line-height: 1.65;
+}
+ 
+.preview-grid {
+  gap: 12px;
+  margin: 20px 0 16px;
+  padding: 15px 0;
+  border-top: 1px solid rgba(221, 240, 238, .12);
+  border-bottom: 1px solid rgba(221, 240, 238, .12);
+}
+ 
+.preview-grid small {
+  color: rgba(177, 201, 202, .62);
+  font-size: 8px;
+  letter-spacing: .8px;
+}
+ 
+.preview-grid b {
+  color: var(--rescue-mint);
+  font-size: 12px;
+}
+ 
+.live-preview #menu-mission-objective {
+  margin-top: 4px;
+  color: #d9e8e4;
+  font-size: 11px;
+}
+ 
+.game-frame.cinematic-frame .hud {
+  opacity: 0;
+  pointer-events: none;
+}
+ 
+.game-frame.cinematic-frame + .game-caption {
+  display: none;
+}
+ 
+@keyframes rescue-menu-enter {
+  from { opacity: 0; transform: translate3d(0, 18px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+ 
+@media (max-width: 900px) {
+  .game-shell { width: min(100% - 32px, 760px); }
+  .game-frame.cinematic-frame {
+    height: auto;
+    min-height: 760px;
+  }
+  .game-frame.cinematic-frame .title-screen {
+    grid-template-columns: 1fr;
+    align-content: center;
+    gap: 28px;
+    padding: 42px clamp(22px, 6vw, 54px) !important;
+  }
+  .live-preview {
+    width: min(100%, 540px);
+    justify-self: start;
+    align-self: start;
+    margin: 0;
+  }
+}
+ 
+@media (max-width: 560px) {
+  .game-shell { width: calc(100% - 20px); }
+  .topbar { height: 62px; }
+  .game-layout:has(.cinematic-frame) { padding: 10px 0 16px; }
+  .game-frame.cinematic-frame { min-height: 800px; border-radius: 11px; }
+  .game-frame.cinematic-frame::after {
+    background: linear-gradient(180deg, rgba(3,15,25,.82), rgba(3,15,25,.58) 58%, rgba(3,15,25,.72));
+  }
+  .game-frame.cinematic-frame .title-screen {
+    gap: 24px;
+    padding: 30px 20px !important;
+  }
+  .cinematic-copy .game-title {
+    margin: 20px 0 12px !important;
+    font-size: clamp(43px, 12vw, 62px) !important;
+    letter-spacing: -3px !important;
+  }
+  .cinematic-subtitle { margin-bottom: 20px !important; font-size: 12px !important; }
+  .cinematic-actions { gap: 7px; }
+  .cinematic-primary { min-height: 55px; }
+  .cinematic-nav { min-height: 48px; grid-template-columns: 31px 1fr; padding: 6px 8px; }
+  .nav-icon { width: 28px; height: 28px; }
+  .cinematic-nav strong { font-size: 8px; }
+  .live-preview { padding: 17px; }
+}
+ 
+@media (prefers-reduced-motion: reduce) {
+  .cinematic-copy, .live-preview { animation: none !important; }
 }
