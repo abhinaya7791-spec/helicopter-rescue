@@ -76,6 +76,7 @@ button { font: inherit; }
 .title-screen .screen-actions { grid-template-columns: 1fr 1fr; gap: 6px; }
 .title-screen #title-start-button { grid-column: 1 / -1; }
 .title-screen #statistics-open { grid-column: 1 / -1; }
+.title-screen #achievements-open { grid-column: 1 / -1; }
 .title-screen .primary-button { min-height: 41px; }
 .title-screen .secondary-button { min-height: 34px; }
 .title-screen .overlay-hint { margin-top: 5px; font-size: 9px; }
@@ -123,6 +124,25 @@ kbd { display: inline-grid; min-width: 19px; height: 20px; place-items: center; 
 .reset-button { min-height: 40px; border: 1px solid rgba(255,154,136,.28); border-radius: 7px; background: rgba(255,94,77,.08); color: #ffb0a1; font: 600 9px Consolas, monospace; letter-spacing: .6px; cursor: pointer; }
 .reset-button:hover { background: rgba(255,94,77,.16); border-color: rgba(255,154,136,.48); }
 @keyframes stat-enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+.achievements-screen { width: min(560px, 100%); }
+.achievement-progress { display: grid; gap: 7px; margin: 12px 0 14px; color: #9ce8ca; font: 700 9px Consolas, monospace; letter-spacing: .5px; }
+.achievement-progress-track { height: 5px; overflow: hidden; border-radius: 8px; background: #263345; }
+.achievement-progress-track span { display: block; width: 0; height: 100%; border-radius: inherit; background: #f4d36a; transition: width .35s ease; }
+.achievement-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 14px; }
+.achievement-card { display: grid; grid-template-columns: 44px 1fr; align-items: center; gap: 9px; min-height: 74px; padding: 8px; border: 1px solid rgba(192,212,233,.14); border-radius: 9px; background: rgba(255,255,255,.035); text-align: left; transition: transform .18s, border-color .18s, background .18s; }
+.achievement-card.is-unlocked { border-color: rgba(244,211,106,.48); background: linear-gradient(145deg, rgba(244,211,106,.09), rgba(141,224,194,.055)); }
+.achievement-card.is-unlocked:hover { transform: translateY(-2px); }
+.achievement-card.is-locked { filter: saturate(.35); opacity: .58; }
+.achievement-icon { display: grid; width: 44px; height: 44px; place-items: center; border: 1px solid rgba(192,212,233,.18); border-radius: 50%; background: rgba(23,40,52,.82); color: #91a4ad; font-size: 21px; }
+.achievement-card.is-unlocked .achievement-icon { border-color: rgba(244,211,106,.68); background: radial-gradient(circle, rgba(244,211,106,.24), rgba(23,40,52,.82) 68%); color: #f4d36a; box-shadow: 0 0 16px rgba(244,211,106,.15); }
+.achievement-text { display: grid; gap: 4px; }
+.achievement-text strong { color: #dce8e7; font: 700 9px Consolas, monospace; letter-spacing: .25px; }
+.achievement-card.is-unlocked .achievement-text strong { color: #f4e09a; }
+.achievement-text small { color: #91a2ad; font-size: 9px; line-height: 1.35; }
+.achievement-card.is-new .achievement-icon { animation: badge-unlock .72s ease both; }
+.achievement-notification { position: absolute; z-index: 5; top: 70px; left: 50%; width: min(330px, calc(100% - 28px)); padding: 11px 14px; border: 1px solid rgba(244,211,106,.55); border-radius: 9px; background: rgba(24,43,52,.96); color: #f6e5a2; text-align: center; font: 700 10px Consolas, monospace; letter-spacing: .35px; box-shadow: 0 12px 35px rgba(7,19,27,.38); opacity: 0; transform: translate(-50%, -12px); pointer-events: none; transition: opacity .25s, transform .25s; }
+.achievement-notification.is-visible { opacity: 1; transform: translate(-50%, 0); }
+@keyframes badge-unlock { 0% { transform: scale(.55) rotate(-18deg); } 55% { transform: scale(1.2) rotate(8deg); } 100% { transform: scale(1) rotate(0); } }
 .success-burst { color: #f4d36a; font-size: 28px; animation: success-pulse 1.5s ease-in-out infinite; }
 @keyframes success-pulse { 50% { transform: scale(1.2) rotate(12deg); text-shadow: 0 0 20px rgba(244,211,106,.7); } }
 .danger-eyebrow { color: #ff9a88; }
@@ -202,6 +222,7 @@ kbd { display: inline-grid; min-width: 19px; height: 20px; place-items: center; 
   .stat-card { min-height: 58px; padding: 8px 6px; }
   .stat-card strong { font-size: 15px; }
   .statistics-actions { grid-template-columns: 1fr; }
+  .achievement-grid { grid-template-columns: 1fr; }
   .mission-summary { gap: 4px; }
   .mission-summary small { font-size: 7px; }
   .mission-summary strong { font-size: 9px; }

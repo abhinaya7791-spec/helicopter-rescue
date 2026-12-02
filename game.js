@@ -10,6 +10,8 @@
   const howToButton = document.querySelector("#how-to-button");
   const levelSelectOpenButton = document.querySelector("#level-select-open");
   const statisticsOpenButton = document.querySelector("#statistics-open");
+  const achievementsOpenButton = document.querySelector("#achievements-open");
+  const achievementsBackButton = document.querySelector("#achievements-back");
   const statisticsBackButton = document.querySelector("#statistics-back");
   const statisticsResetButton = document.querySelector("#statistics-reset");
   const instructionsBackButton = document.querySelector("#instructions-back");
@@ -73,6 +75,10 @@
   const statBestLevel2 = document.querySelector("#stat-best-level-2");
   const statTimeLevel1 = document.querySelector("#stat-time-level-1");
   const statTimeLevel2 = document.querySelector("#stat-time-level-2");
+  const achievementGrid = document.querySelector("#achievement-grid");
+  const achievementCount = document.querySelector("#achievement-count");
+  const achievementProgressBar = document.querySelector("#achievement-progress-bar");
+  const achievementNotification = document.querySelector("#achievement-notification");
 
   const GROUND_HEIGHT = 62;
   const MAX_HEALTH = 3;
@@ -180,6 +186,16 @@
   let missionCompletionRecorded = false;
 
   const STATISTICS_STORAGE_KEY = "helicopterRescue.playerStatistics";
+  const ACHIEVEMENTS_STORAGE_KEY = "helicopterRescue.achievements";
+  const ACHIEVEMENTS = [
+    { id: "first-rescue", icon: "✦", title: "First Rescue", description: "Rescue your first survivor." },
+    { id: "rescue-hero", icon: "★", title: "Rescue Hero", description: "Rescue 5 survivors in total." },
+    { id: "perfect-landing", icon: "H", title: "Perfect Landing", description: "Complete a safe landing." },
+    { id: "mountain-hero", icon: "▲", title: "Mountain Hero", description: "Complete Level 2 successfully." },
+    { id: "speed-pilot", icon: "»", title: "Speed Pilot", description: "Finish a mission ahead of target time." },
+    { id: "high-scorer", icon: "◆", title: "High Scorer", description: "Achieve a score of 1,000 or more." },
+    { id: "master-rescuer", icon: "♛", title: "Master Rescuer", description: "Complete both levels successfully." }
+  ];
 
   function createSurvivors() {
     return level.survivorStarts.map((x, index) => ({
@@ -247,6 +263,98 @@
 
   let playerStatistics = loadStatistics();
 
+  function createDefaultAchievements() {
+    return { unlocked: {}, levelCompletions: { 1: false, 2: false } };
+  }
+
+  function loadAchievements() {
+    const defaults = createDefaultAchievements();
+    try {
+      const stored = window.localStorage.getItem(ACHIEVEMENTS_STORAGE_KEY);
+      if (!stored) return defaults;
+      const parsed = JSON.parse(stored);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return defaults;
+
+      const unlocked = {};
+      if (parsed.unlocked && typeof parsed.unlocked === "object" && !Array.isArray(parsed.unlocked)) {
+        ACHIEVEMENTS.forEach((achievement) => {
+          if (parsed.unlocked[achievement.id]) {
+            unlocked[achievement.id] = String(parsed.unlocked[achievement.id]);
+          }
+        });
+      }
+      return {
+        unlocked,
+        levelCompletions: {
+          1: Boolean(parsed.levelCompletions && parsed.levelCompletions[1]),
+          2: Boolean(parsed.levelCompletions && parsed.levelCompletions[2])
+        }
+      };
+    } catch (_error) {
+      return defaults;
+    }
+  }
+
+  let playerAchievements = loadAchievements();
+  let achievementNotificationTimer = 0;
+  let recentlyUnlockedAchievement = null;
+
+  function saveAchievements() {
+    try {
+      window.localStorage.setItem(ACHIEVEMENTS_STORAGE_KEY, JSON.stringify(playerAchievements));
+    } catch (_error) {
+      // Achievements remain available for the current session if browser storage is unavailable.
+    }
+  }
+
+  function showAchievementNotification(achievement) {
+    achievementNotification.textContent = `${achievement.icon}  ACHIEVEMENT UNLOCKED · ${achievement.title}`;
+    achievementNotification.setAttribute("aria-hidden", "false");
+    achievementNotification.classList.add("is-visible");
+    window.clearTimeout(achievementNotificationTimer);
+    achievementNotificationTimer = window.setTimeout(() => {
+      achievementNotification.classList.remove("is-visible");
+      achievementNotification.setAttribute("aria-hidden", "true");
+    }, 2800);
+  }
+
+  function unlockAchievement(achievementId) {
+    const achievement = ACHIEVEMENTS.find((item) => item.id === achievementId);
+    if (!achievement || playerAchievements.unlocked[achievementId]) return false;
+    playerAchievements.unlocked[achievementId] = new Date().toISOString();
+    recentlyUnlockedAchievement = achievementId;
+    saveAchievements();
+    showAchievementNotification(achievement);
+    updateAchievementScreen();
+    window.setTimeout(() => {
+      recentlyUnlockedAchievement = null;
+    }, 1000);
+    return true;
+  }
+
+  function updateAchievementScreen() {
+    const unlockedCount = ACHIEVEMENTS.filter((achievement) => (
+      Boolean(playerAchievements.unlocked[achievement.id])
+    )).length;
+    achievementCount.textContent = `${unlockedCount} / ${ACHIEVEMENTS.length} UNLOCKED`;
+    achievementProgressBar.style.width = `${Math.round(unlockedCount / ACHIEVEMENTS.length * 100)}%`;
+    achievementGrid.replaceChildren();
+
+    ACHIEVEMENTS.forEach((achievement) => {
+      const unlocked = Boolean(playerAchievements.unlocked[achievement.id]);
+      const card = document.createElement("article");
+      card.className = `achievement-card ${unlocked ? "is-unlocked" : "is-locked"}`;
+      if (achievement.id === recentlyUnlockedAchievement) card.classList.add("is-new");
+      card.innerHTML = `
+        <span class="achievement-icon" aria-hidden="true">${achievement.icon}</span>
+        <span class="achievement-text">
+          <strong>${achievement.title}</strong>
+          <small>${unlocked ? "UNLOCKED" : "LOCKED"} · ${achievement.description}</small>
+        </span>`;
+      achievementGrid.appendChild(card);
+    });
+  }
+
   function saveStatistics() {
     try {
       window.localStorage.setItem(STATISTICS_STORAGE_KEY, JSON.stringify(playerStatistics));
@@ -265,17 +373,22 @@
   function recordSurvivorRescue() {
     playerStatistics.totalSurvivorsRescued += 1;
     saveStatistics();
+    if (rescued === 1) unlockAchievement("first-rescue");
+    if (rescued === survivors.length) unlockAchievement("rescue-hero");
   }
 
   function recordSafeLanding() {
     playerStatistics.successfulSafeLandings += 1;
     saveStatistics();
+    unlockAchievement("perfect-landing");
   }
 
   function recordMissionCompletion() {
     if (missionCompletionRecorded) return;
     missionCompletionRecorded = true;
     playerStatistics.missionsCompleted += 1;
+    playerAchievements.levelCompletions[currentLevel] = true;
+    saveAchievements();
     playerStatistics.bestScores[currentLevel] = Math.max(
       playerStatistics.bestScores[currentLevel] || 0,
       score
@@ -289,6 +402,14 @@
     if (playerStatistics.overallBestCompletionTime === null
       || completionTime < playerStatistics.overallBestCompletionTime) {
       playerStatistics.overallBestCompletionTime = completionTime;
+    }
+
+    if (score >= 1000) unlockAchievement("high-scorer");
+    if (currentLevel === 2) unlockAchievement("mountain-hero");
+    const targetSeconds = currentLevel === 1 ? 240 : 180;
+    if (completionTime <= targetSeconds) unlockAchievement("speed-pilot");
+    if (playerAchievements.levelCompletions[1] && playerAchievements.levelCompletions[2]) {
+      unlockAchievement("master-rescuer");
     }
     saveStatistics();
   }
@@ -377,6 +498,7 @@
       instructions: "How to play instructions",
       "level-select": "Choose a rescue level",
       statistics: "Player mission statistics",
+      achievements: "Pilot achievements",
       "level-intro": `Level ${currentLevel} mission briefing`,
       pause: "Mission paused",
       win: "Mission complete",
@@ -640,6 +762,7 @@
       scoreChip.classList.remove("is-scoring");
       requestAnimationFrame(() => scoreChip.classList.add("is-scoring"));
     }
+    if (score >= 1000) unlockAchievement("high-scorer");
     if (scoreChange > 0) updatePersonalBestScore();
     updateHud();
   }
@@ -2369,7 +2492,7 @@
     if (event.key === "Escape") {
       if (gameState === "playing") togglePause();
       else if (gameState === "paused") resumeGame();
-      else if (gameState === "instructions" || gameState === "level-select" || gameState === "statistics") showMainMenu();
+      else if (gameState === "instructions" || gameState === "level-select" || gameState === "statistics" || gameState === "achievements") showMainMenu();
     }
     keys.add(key);
   });
@@ -2400,6 +2523,14 @@
   });
   statisticsBackButton.addEventListener("click", showMainMenu);
   statisticsResetButton.addEventListener("click", resetStatistics);
+  achievementsOpenButton.addEventListener("click", () => {
+    gameState = "achievements";
+    keys.clear();
+    updatePauseButton();
+    updateAchievementScreen();
+    showScreen("achievements");
+  });
+  achievementsBackButton.addEventListener("click", showMainMenu);
   instructionsBackButton.addEventListener("click", showMainMenu);
   levelSelectBackButton.addEventListener("click", showMainMenu);
   selectLevelOneButton.addEventListener("click", () => selectLevel(1));
@@ -2421,6 +2552,7 @@
   updateLevelPresentation();
   updateHud();
   updateStatisticsScreen();
+  updateAchievementScreen();
   updatePauseButton();
   showScreen("title");
   requestAnimationFrame(animationLoop);
