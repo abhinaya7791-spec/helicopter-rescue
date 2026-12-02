@@ -355,10 +355,7 @@
   }
 
   function showMainMenu() {
-    keys.clear();
-    player = createPlayer();
-    winch = createWinch();
-    cameraX = 0;
+    resetMission(false);
     gameState = "menu";
     updatePauseButton();
     updateHud();
