@@ -637,6 +637,7 @@
 
   function showScreen(screen) {
     overlay.dataset.screen = screen;
+    gameFrame.classList.toggle("cinematic-frame", screen === "title");
     const screenLabels = {
       title: "Helicopter Rescue main menu",
       instructions: "How to play instructions",

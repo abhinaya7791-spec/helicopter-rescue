@@ -39,19 +39,32 @@
             </div>
             <div id="game-overlay" class="game-overlay" data-screen="title" role="dialog" aria-modal="true" aria-label="Helicopter Rescue menu">
               <section class="overlay-card screen-panel title-screen" data-panel="title">
-                <span class="eyebrow">VALLEY AIR RESCUE · EMERGENCY UNIT</span>
-                <div class="title-emblem" aria-hidden="true"><span>✦</span><i></i></div>
-                <h1 class="game-title" tabindex="-1">HELICOPTER <strong>RESCUE</strong></h1>
-                <p>Every second counts. Fly into danger, bring everyone home.</p>
-                <div class="screen-actions">
-                  <button id="title-start-button" class="primary-button" type="button">START GAME <span aria-hidden="true">↗</span></button>
-                  <button id="how-to-button" class="secondary-button" type="button">HOW TO PLAY</button>
-                  <button id="level-select-open" class="secondary-button" type="button">LEVEL SELECT</button>
-                  <button id="statistics-open" class="secondary-button" type="button">STATISTICS</button>
-                  <button id="achievements-open" class="secondary-button" type="button">ACHIEVEMENTS</button>
-                  <button id="missions-open" class="secondary-button" type="button">MISSIONS</button>
+                <div class="cinematic-copy">
+                  <span class="cinematic-kicker"><b>01</b> VALLEY AIR RESCUE · EMERGENCY UNIT</span>
+                  <h1 class="game-title" tabindex="-1">HELICOPTER <strong>RESCUE</strong></h1>
+                  <p class="cinematic-subtitle">Every Second Counts. Every Life Matters.</p>
+                  <div class="cinematic-actions">
+                    <button id="title-start-button" class="cinematic-primary" type="button"><span>START RESCUE</span><b aria-hidden="true">›</b></button>
+                    <button id="missions-open" class="cinematic-nav" type="button"><span class="nav-icon" aria-hidden="true">◆</span><span><small>01</small><strong>SELECT MISSION</strong></span></button>
+                    <button id="level-select-open" class="cinematic-nav" type="button"><span class="nav-icon" aria-hidden="true">▲</span><span><small>02</small><strong>SELECT LEVEL</strong></span></button>
+                    <button id="difficulty-open" class="cinematic-nav" type="button"><span class="nav-icon" aria-hidden="true">≋</span><span><small>03</small><strong>DIFFICULTY</strong></span></button>
+                    <button id="garage-open" class="cinematic-nav" type="button"><span class="nav-icon" aria-hidden="true">✦</span><span><small>04</small><strong>HELICOPTER GARAGE</strong></span></button>
+                    <button id="statistics-open" class="cinematic-nav" type="button"><span class="nav-icon" aria-hidden="true">▥</span><span><small>05</small><strong>STATISTICS</strong></span></button>
+                    <button id="achievements-open" class="cinematic-nav" type="button"><span class="nav-icon" aria-hidden="true">★</span><span><small>06</small><strong>ACHIEVEMENTS</strong></span></button>
+                    <button id="settings-open" class="cinematic-nav" type="button"><span class="nav-icon" aria-hidden="true">⚙</span><span><small>07</small><strong>SETTINGS</strong></span></button>
+                  </div>
                 </div>
-                <p class="overlay-hint">A rescue mission is ready when you are.</p>
+                <aside class="live-preview" aria-label="Current mission preview">
+                  <span class="preview-status"><i></i> LIVE MISSION</span>
+                  <strong id="menu-mission-name">Emergency Rescue</strong>
+                  <p id="menu-mission-location">Training Valley · Level 1</p>
+                  <div class="preview-grid">
+                    <span><small>DIFFICULTY</small><b id="menu-difficulty">MEDIUM</b></span>
+                    <span><small>SURVIVORS</small><b>5</b></span>
+                    <span><small>COUNTDOWN</small><b id="menu-countdown">05:00</b></span>
+                  </div>
+                  <p id="menu-mission-objective">Rescue five hikers and return to BASE.</p>
+                </aside>
               </section>
 
               <section class="overlay-card screen-panel achievements-screen" data-panel="achievements" hidden>

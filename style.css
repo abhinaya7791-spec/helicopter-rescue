@@ -39,6 +39,10 @@ button { font: inherit; }
 .game-layout { display: grid; grid-template-columns: minmax(0, 1fr) 272px; gap: 30px; align-items: center; padding: 46px 0 36px; }
 .game-column { min-width: 0; }
 .game-frame { position: relative; overflow: hidden; aspect-ratio: 1.56; border: 1px solid rgba(176, 202, 220, .2); border-radius: 12px; background: linear-gradient(180deg, #4b9fd2, #c8e1d9 72%, #f5e2bd); box-shadow: 0 26px 75px rgba(0, 0, 0, .28); }
+.game-frame.cinematic-frame { width: 100%; aspect-ratio: auto; height: clamp(560px, calc(100vh - 180px), 720px); border: 1px solid rgba(176,202,220,.13); border-radius: 9px; }
+.game-layout:has(.cinematic-frame) { grid-template-columns: 1fr; }
+.game-layout:has(.cinematic-frame) .mission-panel { display: none; }
+.game-frame.cinematic-frame .hud { opacity: 0; pointer-events: none; }
 #game-canvas { display: block; width: 100%; height: 100%; }
 .hud { position: absolute; z-index: 1; top: 17px; left: 17px; right: 17px; display: flex; flex-wrap: wrap; align-items: center; gap: 7px; pointer-events: none; }
 .hud-chip, .icon-button { height: 38px; border: 1px solid rgba(255,255,255,.21); background: rgba(15, 31, 44, .68); box-shadow: 0 4px 18px rgba(17,35,46,.13); backdrop-filter: blur(9px); transition: border-color .2s ease, box-shadow .2s ease, background .2s ease; }
@@ -59,6 +63,33 @@ button { font: inherit; }
 .icon-button:disabled { opacity: .42; cursor: not-allowed; }
 .game-frame.is-paused .hud-chip { animation-play-state: paused; }
 .game-overlay { position: absolute; z-index: 2; inset: 0; display: grid; place-items: center; padding: 20px; background: linear-gradient(180deg, rgba(13,30,42,.14), rgba(13,30,42,.35)); backdrop-filter: blur(1.5px); transition: opacity .22s ease, transform .22s ease; }
+.game-overlay[data-screen="title"] { place-items: stretch; padding: 0; background: linear-gradient(90deg, rgba(8,20,31,.76) 0%, rgba(8,20,31,.32) 52%, rgba(8,20,31,.04) 100%); backdrop-filter: none; }
+.title-screen { position: relative; width: 100% !important; max-height: none !important; height: 100%; display: grid; grid-template-columns: minmax(330px, 45%) 1fr; align-items: center; gap: 28px; padding: 38px 54px 34px !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; text-align: left; overflow: hidden; }
+.cinematic-copy { align-self: center; max-width: 520px; animation: cinematic-reveal .75s cubic-bezier(.2,.75,.2,1) both; }
+.cinematic-kicker { display: flex; align-items: center; gap: 10px; color: #b9cbc8; font: 700 9px Consolas, monospace; letter-spacing: 1.5px; }
+.cinematic-kicker b { display: grid; width: 26px; height: 26px; place-items: center; border: 1px solid rgba(141,224,194,.5); border-radius: 50%; color: #9ce8ca; }
+.cinematic-copy .game-title { margin: 18px 0 8px !important; font-size: clamp(44px, 5.2vw, 74px) !important; line-height: .92; letter-spacing: -3.4px !important; text-shadow: 0 12px 35px rgba(4,16,24,.28); }
+.cinematic-subtitle { margin: 0 0 26px !important; max-width: none !important; color: #d6dfdc !important; font: 500 14px "Trebuchet MS", sans-serif !important; letter-spacing: .2px; }
+.cinematic-actions { display: grid; grid-template-columns: repeat(2, minmax(130px, 1fr)); gap: 7px; max-width: 470px; }
+.cinematic-primary { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; min-height: 58px; padding: 0 18px 0 22px; border: 1px solid rgba(179,241,213,.72); border-radius: 4px; background: linear-gradient(90deg, #9de8cb, #75cdb1); color: #102f29; font: 800 12px Consolas, monospace; letter-spacing: 1.1px; cursor: pointer; box-shadow: 0 14px 38px rgba(91,180,151,.16); transition: transform .18s, filter .18s; }
+.cinematic-primary b { display: grid; width: 28px; height: 28px; place-items: center; border: 1px solid rgba(16,47,41,.24); border-radius: 50%; font-size: 22px; }
+.cinematic-primary:hover { transform: translateX(3px); filter: brightness(1.06); }
+.cinematic-nav { min-height: 52px; display: grid; grid-template-columns: 34px 1fr; align-items: center; gap: 8px; padding: 7px 10px; border: 1px solid rgba(205,226,222,.16); border-radius: 4px; background: rgba(11,29,40,.68); color: #eef5f2; text-align: left; cursor: pointer; backdrop-filter: blur(8px); transition: background .18s, border-color .18s, transform .18s; }
+.cinematic-nav:hover { transform: translateY(-2px); border-color: rgba(141,224,194,.48); background: rgba(22,49,57,.86); }
+.nav-icon { display: grid; width: 30px; height: 30px; place-items: center; border: 1px solid rgba(141,224,194,.24); border-radius: 3px; color: #a8e8cd; font-size: 13px; }
+.cinematic-nav > span:last-child { display: grid; gap: 3px; }
+.cinematic-nav small { color: #879da0; font: 700 7px Consolas, monospace; }
+.cinematic-nav strong { font: 700 8px Consolas, monospace; letter-spacing: .55px; }
+.live-preview { align-self: end; justify-self: end; width: min(290px, 43%); margin: 0 18px 18px 0; padding: 16px 18px 14px; border-left: 1px solid rgba(207,225,220,.28); background: linear-gradient(90deg, rgba(7,24,34,.76), rgba(7,24,34,.18)); color: #edf4f1; animation: cinematic-reveal .75s .18s cubic-bezier(.2,.75,.2,1) both; }
+.preview-status { display: flex; align-items: center; gap: 7px; color: #a8bbb8; font: 700 8px Consolas, monospace; letter-spacing: 1px; }
+.preview-status i { width: 6px; height: 6px; border-radius: 50%; background: #8de0c2; box-shadow: 0 0 12px #8de0c2; }
+.live-preview > strong { display: block; margin: 9px 0 4px; font: 700 18px "Trebuchet MS", sans-serif; }
+.live-preview > p { margin: 0; color: #aebebb; font-size: 9px; line-height: 1.5; }
+.preview-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin: 12px 0 10px; }
+.preview-grid span { display: grid; gap: 4px; }
+.preview-grid small { color: #7f9698; font: 7px Consolas, monospace; }
+.preview-grid b { color: #9ce8ca; font: 700 10px Consolas, monospace; }
+@keyframes cinematic-reveal { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 .game-overlay.is-hidden { opacity: 0; visibility: hidden; pointer-events: none; }
 .game-overlay.is-transitioning { opacity: 0; transform: scale(.99); }
 .overlay-card { width: min(440px, 100%); max-height: calc(100% - 12px); overflow-y: auto; padding: 30px 34px 27px; border: 1px solid rgba(235,246,247,.25); border-radius: 13px; background: rgba(19, 38, 51, .92); text-align: center; box-shadow: 0 18px 55px rgba(7,19,27,.36); scrollbar-color: #526b73 transparent; }
