@@ -50,6 +50,8 @@ button { font: inherit; }
 .hud-chip.is-warning strong { color: #ffb0a1; }
 .timer-chip.is-critical { background: rgba(98, 33, 38, .82); }
 .score-chip.is-scoring { animation: score-hit .42s ease-out; }
+.rescued-chip.is-rescued { animation: rescued-hit .48s ease-out; }
+@keyframes rescued-hit { 45% { transform: scale(1.09); border-color: rgba(244,211,106,.86); box-shadow: 0 0 18px rgba(244,211,106,.32); } }
 @keyframes hud-alert { 50% { box-shadow: 0 0 21px rgba(255, 98, 79, .55); } }
 @keyframes score-hit { 40% { transform: scale(1.07); background: rgba(41, 79, 69, .94); } }
 .icon-button { width: 38px; margin-left: auto; border-radius: 7px; color: white; font-size: 15px; pointer-events: auto; cursor: pointer; }

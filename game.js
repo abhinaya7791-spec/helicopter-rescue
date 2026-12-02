@@ -1225,6 +1225,11 @@
         if (!target.rescued) {
           target.rescued = true;
           rescued += 1;
+          const rescuedChip = rescuedCount.closest(".hud-chip");
+          if (rescuedChip) {
+            rescuedChip.classList.remove("is-rescued");
+            requestAnimationFrame(() => rescuedChip.classList.add("is-rescued"));
+          }
           recordSurvivorRescue();
           awardPoints(RESCUE_POINTS, player.x, player.y, "RESCUE");
           playSound("rescue");
@@ -1854,6 +1859,7 @@
       context.beginPath();
       context.ellipse(survivor.x, y - 1, 26, 6, 0, 0, Math.PI * 2);
       context.fill();
+      const horizontalDistance = Math.abs(survivor.x - player.x);
       if (candidate === survivor || activeTarget === survivor) {
         const pulse = 0.6 + Math.sin(ambientTime * 5) * 0.15;
         context.strokeStyle = `rgba(255, 231, 125, ${pulse})`;
@@ -1861,10 +1867,23 @@
         context.beginPath();
         context.ellipse(survivor.x, y - 3, 24, 6, 0, 0, Math.PI * 2);
         context.stroke();
+        context.save();
+        context.setLineDash([4, 5]);
+        context.lineDashOffset = -ambientTime * 10;
+        context.globalAlpha = 0.62;
+        context.strokeStyle = "#ffe58a";
+        context.beginPath();
+        context.arc(survivor.x, y - 24, 31 + Math.sin(ambientTime * 4) * 3, 0, Math.PI * 2);
+        context.stroke();
+        context.restore();
+      } else if (horizontalDistance < 78) {
+        const approach = 1 - horizontalDistance / 78;
+        context.fillStyle = `rgba(255, 224, 118, ${0.07 + approach * 0.1})`;
+        context.beginPath();
+        context.ellipse(survivor.x, y - 3, 24 + approach * 8, 7 + approach * 3, 0, 0, Math.PI * 2);
+        context.fill();
       }
       drawPerson(survivor, survivor.rescuing ? survivor.liftY : y);
-
-      const horizontalDistance = Math.abs(survivor.x - player.x);
       let prompt = "";
       if (survivor.rescuing) {
         prompt = "LIFTING TO SAFETY";
@@ -1900,6 +1919,15 @@
     context.beginPath();
     context.ellipse(player.x, zoneY, 48, 14, 0, 0, Math.PI * 2);
     context.fill();
+
+    const activationPhase = (ambientTime * 1.15) % 1;
+    context.strokeStyle = ready
+      ? `rgba(255, 231, 125, ${0.32 * (1 - activationPhase)})`
+      : "rgba(172, 234, 224, .12)";
+    context.lineWidth = 1.2;
+    context.beginPath();
+    context.ellipse(player.x, zoneY, 18 + activationPhase * 42, 5 + activationPhase * 12, 0, 0, Math.PI * 2);
+    context.stroke();
 
     context.save();
     context.setLineDash([5, 5]);
@@ -2013,8 +2041,12 @@
 
   function drawPerson(survivor, ground) {
     const { x, phase, appearance } = survivor;
-    const bob = survivor.rescuing ? 0 : Math.sin(ambientTime * 2.8 + phase) * 1.2;
-    const wave = Math.sin(ambientTime * 4.5 + phase) * 0.42;
+    const horizontalDistance = Math.abs(survivor.x - player.x);
+    const approaching = survivor.rescuing ? 1 : clamp(1 - horizontalDistance / 78, 0, 1);
+    const bob = survivor.rescuing
+      ? Math.sin(ambientTime * 7) * 0.25
+      : Math.sin(ambientTime * (2.8 + approaching * 1.4) + phase) * (1.2 + approaching * 0.8);
+    const wave = Math.sin(ambientTime * (4.5 + approaching * 2) + phase) * (0.42 + approaching * 0.38);
     const step = Math.sin(ambientTime * 2.8 + phase) * 0.7;
     const outline = "#293b4b";
 
@@ -2217,6 +2249,29 @@
     context.arc(-2.3, -38, 0.75, 0, Math.PI * 2);
     context.arc(2.9, -38, 0.75, 0, Math.PI * 2);
     context.fill();
+
+    if (approaching > 0.18 && !survivor.rescuing) {
+      context.save();
+      context.translate(-7, -28);
+      context.rotate(0.88 - wave);
+      context.strokeStyle = outline;
+      context.lineWidth = 5.2;
+      context.beginPath();
+      context.moveTo(0, 0);
+      context.lineTo(0, -7);
+      context.stroke();
+      context.strokeStyle = appearance.skin;
+      context.lineWidth = 3.2;
+      context.beginPath();
+      context.moveTo(0, -5);
+      context.lineTo(0, -11);
+      context.stroke();
+      context.fillStyle = appearance.skin;
+      context.beginPath();
+      context.arc(0, -12, 2.1, 0, Math.PI * 2);
+      context.fill();
+      context.restore();
+    }
 
     context.strokeStyle = "#8b4039";
     context.lineWidth = 1.5;
