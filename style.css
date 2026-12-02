@@ -28,6 +28,8 @@ button { font: inherit; }
 .topbar-note, .game-caption, .footer, .eyebrow, .hud-label, .progress-heading, #mission-status { font-family: Consolas, monospace; }
 .topbar-note { display: flex; align-items: center; gap: 9px; color: #8c9aad; font-size: 10px; letter-spacing: .9px; }
 .topbar-actions { display: flex; align-items: center; gap: 16px; }
+.volume-control { display: flex; align-items: center; gap: 7px; color: #8495a4; font: 700 8px Consolas, monospace; letter-spacing: .6px; }
+.volume-control input { width: 72px; height: 4px; accent-color: #8de0c2; cursor: pointer; }
 .sound-button { min-height: 31px; padding: 0 11px; border: 1px solid rgba(192,212,233,.17); border-radius: 6px; background: rgba(25,39,57,.7); color: #a9b9c4; font: 600 8px Consolas, monospace; letter-spacing: .65px; cursor: pointer; transition: background .2s, color .2s, border-color .2s; }
 .sound-button[aria-pressed="true"] { border-color: rgba(141,224,194,.58); color: #9ce8ca; }
 .sound-button:hover { background: rgba(44,64,78,.9); }
@@ -202,6 +204,8 @@ kbd { display: inline-grid; min-width: 19px; height: 20px; place-items: center; 
   .brand-mark { width: 27px; height: 27px; }
   .topbar-note { font-size: 0; }
   .topbar-actions { gap: 8px; }
+  .volume-control span { display: none; }
+  .volume-control input { width: 48px; }
   .sound-button { min-height: 28px; padding: 0 8px; font-size: 7px; }
   .game-layout { padding-top: 21px; }
   .game-frame { aspect-ratio: 1.16; }

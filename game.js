@@ -29,6 +29,7 @@
   const retryButton = document.querySelector("#retry-button");
   const gameoverMenuButton = document.querySelector("#gameover-menu-button");
   const muteButton = document.querySelector("#mute-button");
+  const volumeSlider = document.querySelector("#volume-slider");
   const pauseButton = document.querySelector("#pause-button");
   const rescuedCount = document.querySelector("#rescued-count");
   const healthCount = document.querySelector("#health-count");
@@ -178,6 +179,18 @@
   let scorePopups = [];
   let soundEnabled = false;
   let audioContext = null;
+  let masterGain = null;
+  let engineOscillator = null;
+  let engineGain = null;
+  let rotorOscillator = null;
+  let rotorGain = null;
+  let tailOscillator = null;
+  let tailGain = null;
+  let windGain = null;
+  let ambienceGain = null;
+  let ambienceOscillator = null;
+  let noiseSource = null;
+  let masterVolume = 0.45;
   let missionCompletionRecorded = false;
 
   const STATISTICS_STORAGE_KEY = "helicopterRescue.playerStatistics";
@@ -536,6 +549,10 @@
   }
 
   function startGame() {
+    if (soundEnabled && !audioContext) {
+      initializeAudio();
+      if (audioContext && audioContext.state === "suspended") audioContext.resume();
+    }
     resetMission(true);
     gameState = "playing";
     updateHud();
@@ -607,6 +624,32 @@
     pauseButton.focus({ preventScroll: true });
   }
 
+  function loadAudioSettings() {
+    try {
+      const stored = JSON.parse(window.localStorage.getItem("helicopterRescue.audio") || "{}");
+      if (Number.isFinite(stored.volume)) masterVolume = clamp(stored.volume, 0, 1);
+      if (typeof stored.muted === "boolean") soundEnabled = !stored.muted;
+    } catch (_error) {
+      masterVolume = 0.45;
+      soundEnabled = false;
+    }
+    volumeSlider.value = String(Math.round(masterVolume * 100));
+    muteButton.textContent = soundEnabled ? "SOUND ON" : "SOUND OFF";
+    muteButton.setAttribute("aria-pressed", String(soundEnabled));
+    muteButton.setAttribute("aria-label", soundEnabled ? "Mute sound" : "Turn sound on");
+  }
+
+  function saveAudioSettings() {
+    try {
+      window.localStorage.setItem("helicopterRescue.audio", JSON.stringify({
+        volume: masterVolume,
+        muted: !soundEnabled
+      }));
+    } catch (_error) {
+      // Audio preferences remain available for the current session if storage is unavailable.
+    }
+  }
+
   function toggleSound() {
     const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
     if (!AudioContextConstructor) {
@@ -617,20 +660,131 @@
     }
     soundEnabled = !soundEnabled;
     if (soundEnabled) {
-      if (!audioContext) audioContext = new AudioContextConstructor();
-      if (audioContext.state === "suspended") audioContext.resume();
-    } else if (audioContext && audioContext.state === "running") {
-      audioContext.suspend();
+      if (!audioContext) initializeAudio();
+      if (audioContext && audioContext.state === "suspended") audioContext.resume();
+      if (masterGain) masterGain.gain.setTargetAtTime(masterVolume, audioContext.currentTime, 0.04);
+    } else if (masterGain && audioContext) {
+      masterGain.gain.setTargetAtTime(0, audioContext.currentTime, 0.04);
     }
     muteButton.textContent = soundEnabled ? "SOUND ON" : "SOUND OFF";
     muteButton.setAttribute("aria-pressed", String(soundEnabled));
     muteButton.setAttribute("aria-label", soundEnabled ? "Mute sound" : "Turn sound on");
+    saveAudioSettings();
+  }
+
+  function initializeAudio() {
+    const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextConstructor) return;
+    audioContext = new AudioContextConstructor();
+
+    masterGain = audioContext.createGain();
+    masterGain.gain.value = soundEnabled ? masterVolume : 0;
+    masterGain.connect(audioContext.destination);
+
+    engineGain = audioContext.createGain();
+    engineGain.gain.value = 0;
+    engineOscillator = audioContext.createOscillator();
+    engineOscillator.type = "sawtooth";
+    engineOscillator.frequency.value = 46;
+    engineOscillator.connect(engineGain);
+    engineGain.connect(masterGain);
+    engineOscillator.start();
+
+    rotorGain = audioContext.createGain();
+    rotorGain.gain.value = 0;
+    rotorOscillator = audioContext.createOscillator();
+    rotorOscillator.type = "square";
+    rotorOscillator.frequency.value = 11;
+    rotorOscillator.connect(rotorGain);
+    rotorGain.connect(masterGain);
+    rotorOscillator.start();
+
+    tailGain = audioContext.createGain();
+    tailGain.gain.value = 0;
+    tailOscillator = audioContext.createOscillator();
+    tailOscillator.type = "triangle";
+    tailOscillator.frequency.value = 31;
+    tailOscillator.connect(tailGain);
+    tailGain.connect(masterGain);
+    tailOscillator.start();
+
+    windGain = audioContext.createGain();
+    windGain.gain.value = 0;
+    const noiseBuffer = audioContext.createBuffer(1, audioContext.sampleRate * 2, audioContext.sampleRate);
+    const noiseData = noiseBuffer.getChannelData(0);
+    for (let index = 0; index < noiseData.length; index += 1) {
+      noiseData[index] = (Math.random() * 2 - 1) * (0.45 + 0.55 * Math.sin(index * 0.0007));
+    }
+    noiseSource = audioContext.createBufferSource();
+    noiseSource.buffer = noiseBuffer;
+    noiseSource.loop = true;
+    const windFilter = audioContext.createBiquadFilter();
+    windFilter.type = "lowpass";
+    windFilter.frequency.value = 420;
+    windGain.gain.value = 0;
+    noiseSource.connect(windFilter);
+    windFilter.connect(windGain);
+    windGain.connect(masterGain);
+    noiseSource.start();
+
+    ambienceGain = audioContext.createGain();
+    ambienceGain.gain.value = 0.018;
+    ambienceOscillator = audioContext.createOscillator();
+    ambienceOscillator.type = "sine";
+    ambienceOscillator.frequency.value = currentLevel === 2 ? 42 : 34;
+    ambienceOscillator.connect(ambienceGain);
+    ambienceGain.connect(masterGain);
+    ambienceOscillator.start();
+  }
+
+  function setAudioTarget(gainNode, target, smoothing = 0.08) {
+    if (!audioContext || !gainNode) return;
+    gainNode.gain.setTargetAtTime(Math.max(0, target), audioContext.currentTime, smoothing);
+  }
+
+  function updateEngineAudio(delta) {
+    if (!audioContext || !masterGain) return;
+    const horizontalSpeed = Math.abs(player.vx);
+    const verticalSpeed = Math.abs(player.vy);
+    const speed = clamp((horizontalSpeed + verticalSpeed) / 260, 0, 1);
+    let activity = 0;
+    let rotorIntensity = 0.055;
+
+    if (gameState === "playing" && player.flightMode !== "landed") {
+      activity = player.flightMode === "takeoff" ? 0.11 : 0.075;
+      activity += speed * 0.035;
+      rotorIntensity = player.flightMode === "takeoff" ? 0.095 : 0.065 + speed * 0.02;
+    } else if (gameState === "paused") {
+      activity = 0.035;
+      rotorIntensity = 0.025;
+    } else if (gameState === "won") {
+      activity = 0.018;
+      rotorIntensity = 0.012;
+    }
+
+    const pitchMovement = horizontalSpeed / 230 * 9 + verticalSpeed / 205 * 5;
+    setAudioTarget(engineGain, activity, 0.12);
+    engineOscillator.frequency.setTargetAtTime(46 + pitchMovement + speed * 7, audioContext.currentTime, 0.16);
+    rotorOscillator.frequency.setTargetAtTime(11 + rotorSpeed * 0.08 + speed * 2, audioContext.currentTime, 0.12);
+    tailOscillator.frequency.setTargetAtTime(31 + rotorSpeed * 0.12 + speed * 4, audioContext.currentTime, 0.12);
+    setAudioTarget(rotorGain, rotorIntensity, 0.1);
+    setAudioTarget(tailGain, rotorIntensity * 0.32, 0.1);
+
+    const distanceToGround = Math.max(0, groundY() - (player.y + HELICOPTER_SKID_OFFSET));
+    const windIntensity = gameState === "playing"
+      ? clamp(1 - distanceToGround / 180, 0, 1) * (player.flightMode === "landed" ? 0 : 0.055)
+      : 0.012;
+    setAudioTarget(windGain, windIntensity, 0.18);
+    if (ambienceOscillator) {
+      ambienceOscillator.frequency.setTargetAtTime(currentLevel === 2 ? 42 : 34, audioContext.currentTime, 0.5);
+      setAudioTarget(ambienceGain, gameState === "paused" ? 0.006 : 0.018, 0.5);
+    }
   }
 
   function playSound(effect) {
     if (!soundEnabled || !audioContext) return;
     const notes = {
-      takeoff: [360, 520],
+      takeoff: [240, 360, 520, 620],
       rescue: [660, 880],
       landing: [440, 660, 880],
       warning: [300, 225],
@@ -649,7 +803,7 @@
       gain.gain.exponentialRampToValueAtTime(0.07, startAt + 0.014);
       gain.gain.exponentialRampToValueAtTime(0.0001, startAt + 0.13);
       oscillator.connect(gain);
-      gain.connect(audioContext.destination);
+      gain.connect(masterGain || audioContext.destination);
       oscillator.start(startAt);
       oscillator.stop(startAt + 0.14);
     });
@@ -831,6 +985,7 @@
     } else if (gameState === "won" || gameState === "lost") {
       updateTransientEffects(delta);
     }
+    updateEngineAudio(delta);
     render();
     requestAnimationFrame(animationLoop);
   }
@@ -2545,8 +2700,16 @@
   retryButton.addEventListener("click", startGame);
   gameoverMenuButton.addEventListener("click", showMainMenu);
   muteButton.addEventListener("click", toggleSound);
+  volumeSlider.addEventListener("input", () => {
+    masterVolume = clamp(Number(volumeSlider.value) / 100, 0, 1);
+    if (masterGain && audioContext && soundEnabled) {
+      masterGain.gain.setTargetAtTime(masterVolume, audioContext.currentTime, 0.03);
+    }
+    saveAudioSettings();
+  });
   pauseButton.addEventListener("click", togglePause);
 
+  loadAudioSettings();
   resizeCanvas();
   updateLevelPresentation();
   updateHud();
