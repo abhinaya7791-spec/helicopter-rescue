@@ -3250,12 +3250,14 @@
   });
   window.addEventListener("blur", () => keys.clear());
   titleStartButton.addEventListener("click", startSelectedLevel);
+  if (howToButton) {
   howToButton.addEventListener("click", () => {
     gameState = "instructions";
     keys.clear();
     updatePauseButton();
     showScreen("instructions");
   });
+}
   levelSelectOpenButton.addEventListener("click", () => {
     gameState = "level-select";
     keys.clear();
