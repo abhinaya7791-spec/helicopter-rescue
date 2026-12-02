@@ -164,6 +164,8 @@
   let weatherWind = 0.18;
   let weatherRain = 0.08;
   let weatherTransition = 0;
+  let obstacleDifficulty = "medium";
+  let obstacleSet = [];
   const weatherParticles = Array.from({ length: 72 }, (_, index) => ({
     x: (index * 79) % 900,
     y: (index * 53) % 500,
@@ -231,6 +233,60 @@
 
   function createBirds() {
     return level.birds.map((bird) => ({ ...bird, baseX: bird.x }));
+  }
+
+  function createObstacleCourse() {
+    const rank = { easy: 0, medium: 1, hard: 2, extreme: 3 }[obstacleDifficulty] || 1;
+    const course = [];
+    if (rank >= 1) {
+      course.push({
+        id: "barrier-1",
+        type: "barrier",
+        baseX: currentLevel === 1 ? 930 : 1180,
+        baseY: groundY() - 92,
+        width: 18,
+        height: 96,
+        axis: "vertical",
+        range: rank >= 3 ? 58 : rank >= 2 ? 44 : 28,
+        speed: 0.72 + rank * 0.12,
+        phase: 0.4
+      });
+    }
+    if (rank >= 2) {
+      course.push({
+        id: "bridge-1",
+        type: "bridge",
+        baseX: currentLevel === 1 ? 1720 : 1980,
+        baseY: groundY() - 164,
+        width: 150,
+        height: 14,
+        axis: "horizontal",
+        range: rank >= 3 ? 38 : 24,
+        speed: 0.62 + rank * 0.08,
+        phase: 2.1
+      });
+      course.push({
+        id: "power-line-1",
+        type: "powerline",
+        x1: currentLevel === 1 ? 1380 : 2660,
+        x2: currentLevel === 1 ? 1510 : 2790,
+        y: currentLevel === 1 ? 180 : 205,
+        sag: 24
+      });
+    }
+    if (rank >= 3) {
+      course.push({
+        id: "falling-rock-1",
+        type: "falling-rock",
+        baseX: currentLevel === 1 ? 2050 : 2870,
+        baseY: 105,
+        radius: 16,
+        range: 115,
+        speed: 0.92,
+        phase: 4.3
+      });
+    }
+    return course;
   }
 
   function createDefaultStatistics() {
@@ -454,6 +510,7 @@
     level = LEVELS[currentLevel];
     survivors = createSurvivors();
     birds = createBirds();
+    obstacleSet = createObstacleCourse();
   }
 
   function createWinch() {
@@ -1346,8 +1403,75 @@
     });
   }
 
+  function getObstaclePosition(obstacle) {
+    if (obstacle.type === "barrier") {
+      return {
+        x: obstacle.baseX,
+        y: obstacle.baseY + Math.sin(elapsedTime * obstacle.speed + obstacle.phase) * obstacle.range
+      };
+    }
+    if (obstacle.type === "bridge") {
+      return {
+        x: obstacle.baseX + Math.sin(elapsedTime * obstacle.speed + obstacle.phase) * obstacle.range,
+        y: obstacle.baseY
+      };
+    }
+    if (obstacle.type === "falling-rock") {
+      const cycle = (elapsedTime * obstacle.speed + obstacle.phase) % (Math.PI * 2);
+      return {
+        x: obstacle.baseX + Math.sin(cycle) * 38,
+        y: obstacle.baseY + Math.pow((Math.sin(cycle) + 1) * 0.5, 1.45) * obstacle.range
+      };
+    }
+    return { x: 0, y: 0 };
+  }
+
+  function getObstacleCollision() {
+    for (const obstacle of obstacleSet) {
+      if (obstacle.type === "barrier") {
+        const position = getObstaclePosition(obstacle);
+        if (Math.abs(player.x - position.x) < HELICOPTER_HALF_WIDTH + obstacle.width / 2
+          && Math.abs(player.y - (position.y - obstacle.height / 2)) < HELICOPTER_HALF_HEIGHT + obstacle.height / 2) {
+          return position;
+        }
+      }
+      if (obstacle.type === "bridge") {
+        const position = getObstaclePosition(obstacle);
+        if (Math.abs(player.x - position.x) < HELICOPTER_HALF_WIDTH + obstacle.width / 2
+          && Math.abs(player.y - position.y) < HELICOPTER_HALF_HEIGHT + obstacle.height / 2) {
+          return position;
+        }
+      }
+      if (obstacle.type === "falling-rock") {
+        const position = getObstaclePosition(obstacle);
+        if (Math.hypot(player.x - position.x, player.y - position.y) < HELICOPTER_HALF_WIDTH * 0.58 + obstacle.radius) {
+          return position;
+        }
+      }
+      if (obstacle.type === "powerline") {
+        const left = Math.min(obstacle.x1, obstacle.x2);
+        const right = Math.max(obstacle.x1, obstacle.x2);
+        if (player.x + HELICOPTER_HALF_WIDTH > left && player.x - HELICOPTER_HALF_WIDTH < right) {
+          const cableY = obstacle.y + obstacle.sag
+            - Math.abs(player.x - (left + (right - left) / 2)) / ((right - left) / 2) * obstacle.sag * 0.7;
+          if (Math.abs(player.y - cableY) < HELICOPTER_HALF_HEIGHT * 0.45 + 5) return { x: player.x, y: cableY };
+        }
+      }
+    }
+    return null;
+  }
+
   function checkCollisions() {
     if (gameState !== "playing" || player.invulnerable > 0) return;
+    const obstacleCollision = getObstacleCollision();
+    if (obstacleCollision) {
+      damagePlayer(
+        "OBSTACLE COLLISION",
+        obstacleCollision.x,
+        obstacleCollision.y
+      );
+      return;
+    }
     const bird = birds.find((hazard) => Math.hypot(
       player.x - hazard.x,
       player.y - (hazard.y + Math.sin(hazard.phase) * 7)
@@ -1420,6 +1544,7 @@
     context.translate(-cameraX, 0);
     drawGround();
     drawRockObstacles();
+    drawObstacleCourse();
     drawHelicopterShadow();
     drawRescueZone();
     drawRescueSites();
@@ -1832,6 +1957,134 @@
     );
     context.fill();
     context.restore();
+  }
+
+  function drawObstacleCourse() {
+    let warningObstacle = null;
+    let warningDistance = 150;
+
+    obstacleSet.forEach((obstacle) => {
+      if (obstacle.type === "barrier") {
+        const position = getObstaclePosition(obstacle);
+        const warning = Math.abs(player.x - position.x);
+        if (warning < warningDistance) {
+          warningDistance = warning;
+          warningObstacle = position;
+        }
+        context.save();
+        context.translate(position.x, position.y);
+        context.fillStyle = "rgba(20, 30, 38, .22)";
+        context.beginPath();
+        context.ellipse(5, obstacle.height / 2 + 5, obstacle.width, 5, 0, 0, Math.PI * 2);
+        context.fill();
+        context.fillStyle = "#5f7078";
+        context.strokeStyle = "#263b49";
+        context.lineWidth = 2;
+        context.beginPath();
+        context.roundRect(-obstacle.width / 2, -obstacle.height / 2, obstacle.width, obstacle.height, 3);
+        context.fill();
+        context.stroke();
+        context.strokeStyle = "#f0b94a";
+        context.lineWidth = 4;
+        for (let y = -obstacle.height / 2 + 8; y < obstacle.height / 2; y += 20) {
+          context.beginPath();
+          context.moveTo(-obstacle.width / 2 - 1, y);
+          context.lineTo(obstacle.width / 2 + 1, y - 10);
+          context.stroke();
+        }
+        context.restore();
+      }
+      if (obstacle.type === "bridge") {
+        const position = getObstaclePosition(obstacle);
+        const warning = Math.abs(player.x - position.x);
+        if (warning < warningDistance) {
+          warningDistance = warning;
+          warningObstacle = position;
+        }
+        context.save();
+        context.translate(position.x, position.y);
+        context.fillStyle = "#4d5c62";
+        context.strokeStyle = "#263b49";
+        context.lineWidth = 2;
+        context.beginPath();
+        context.roundRect(-obstacle.width / 2, -obstacle.height / 2, obstacle.width, obstacle.height, 4);
+        context.fill();
+        context.stroke();
+        context.strokeStyle = "rgba(235, 205, 126, .7)";
+        context.lineWidth = 2;
+        context.beginPath();
+        context.moveTo(-obstacle.width / 2 + 8, 0);
+        context.lineTo(obstacle.width / 2 - 8, 0);
+        context.stroke();
+        context.restore();
+      }
+      if (obstacle.type === "powerline") {
+        const distance = Math.abs(player.x - (obstacle.x1 + obstacle.x2) / 2);
+        if (distance < warningDistance) {
+          warningDistance = distance;
+          warningObstacle = { x: (obstacle.x1 + obstacle.x2) / 2, y: obstacle.y };
+        }
+        const sagPoint = obstacle.y + obstacle.sag;
+        context.strokeStyle = "#263b49";
+        context.lineWidth = 3;
+        [obstacle.x1, obstacle.x2].forEach((towerX) => {
+          context.beginPath();
+          context.moveTo(towerX - 16, groundY());
+          context.lineTo(towerX, obstacle.y - 30);
+          context.lineTo(towerX + 16, groundY());
+          context.stroke();
+        });
+        context.strokeStyle = "#202f3b";
+        context.lineWidth = 2.2;
+        context.beginPath();
+        context.moveTo(obstacle.x1, obstacle.y);
+        context.quadraticCurveTo((obstacle.x1 + obstacle.x2) / 2, sagPoint, obstacle.x2, obstacle.y);
+        context.stroke();
+        context.strokeStyle = "rgba(255, 202, 94, .34)";
+        context.lineWidth = 1;
+        context.beginPath();
+        context.moveTo(obstacle.x1, obstacle.y);
+        context.quadraticCurveTo((obstacle.x1 + obstacle.x2) / 2, sagPoint, obstacle.x2, obstacle.y);
+        context.stroke();
+      }
+      if (obstacle.type === "falling-rock") {
+        const position = getObstaclePosition(obstacle);
+        const warning = Math.abs(player.x - position.x);
+        if (warning < warningDistance) {
+          warningDistance = warning;
+          warningObstacle = position;
+        }
+        context.save();
+        context.translate(position.x, position.y);
+        context.fillStyle = "#71848a";
+        context.strokeStyle = "#354d58";
+        context.lineWidth = 2;
+        context.beginPath();
+        context.moveTo(-obstacle.radius, 4);
+        context.lineTo(-11, -10);
+        context.lineTo(5, -14);
+        context.lineTo(obstacle.radius, 2);
+        context.lineTo(8, obstacle.radius);
+        context.lineTo(-9, obstacle.radius);
+        context.closePath();
+        context.fill();
+        context.stroke();
+        context.restore();
+      }
+    });
+
+    if (warningObstacle && warningDistance < 125) {
+      const pulse = 0.25 + Math.sin(elapsedTime * 7) * 0.12;
+      context.fillStyle = `rgba(255, 170, 88, ${pulse})`;
+      context.beginPath();
+      context.arc(warningObstacle.x, warningObstacle.y, 18, 0, Math.PI * 2);
+      context.fill();
+      context.strokeStyle = "rgba(255, 204, 112, .72)";
+      context.lineWidth = 1.2;
+      context.beginPath();
+      context.arc(warningObstacle.x, warningObstacle.y, 24, 0, Math.PI * 2);
+      context.stroke();
+    }
   }
 
   function drawRockObstacles() {
@@ -2930,6 +3183,34 @@
   achievementsBackButton.addEventListener("click", showMainMenu);
   instructionsBackButton.addEventListener("click", showMainMenu);
   levelSelectBackButton.addEventListener("click", showMainMenu);
+  const difficultyButtons = Array.from(document.querySelectorAll(".difficulty-button"));
+  function loadObstacleDifficulty() {
+    try {
+      const stored = window.localStorage.getItem("helicopterRescue.difficulty");
+      if (["easy", "medium", "hard", "extreme"].includes(stored)) obstacleDifficulty = stored;
+    } catch (_error) {
+      obstacleDifficulty = "medium";
+    }
+    difficultyButtons.forEach((button) => {
+      button.classList.toggle("is-active", button.dataset.difficulty === obstacleDifficulty);
+      button.setAttribute("aria-pressed", String(button.dataset.difficulty === obstacleDifficulty));
+    });
+  }
+  difficultyButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+      obstacleDifficulty = button.dataset.difficulty;
+      difficultyButtons.forEach((candidate) => {
+        candidate.classList.toggle("is-active", candidate === button);
+        candidate.setAttribute("aria-pressed", String(candidate === button));
+      });
+      try {
+        window.localStorage.setItem("helicopterRescue.difficulty", obstacleDifficulty);
+      } catch (_error) {
+        // Difficulty remains active for the current session if storage is unavailable.
+      }
+      obstacleSet = createObstacleCourse();
+    });
+  });
   selectLevelOneButton.addEventListener("click", () => selectLevel(1));
   selectLevelTwoButton.addEventListener("click", () => selectLevel(2));
   beginLevelButton.addEventListener("click", startGame);
@@ -2953,6 +3234,7 @@
   pauseButton.addEventListener("click", togglePause);
 
   loadAudioSettings();
+  loadObstacleDifficulty();
   resizeCanvas();
   updateLevelPresentation();
   updateHud();
