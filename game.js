@@ -1378,6 +1378,7 @@
     context.translate(-cameraX, 0);
     drawGround();
     drawRockObstacles();
+    drawHelicopterShadow();
     drawRescueZone();
     drawRescueSites();
     drawBirds();
@@ -1386,6 +1387,21 @@
     drawCrashEffects();
     drawScorePopups();
     context.restore();
+    const vignette = context.createRadialGradient(
+      width * 0.5,
+      height * 0.48,
+      Math.min(width, height) * 0.22,
+      width * 0.5,
+      height * 0.48,
+      Math.max(width, height) * 0.68
+    );
+    vignette.addColorStop(0, "rgba(4, 19, 30, 0)");
+    vignette.addColorStop(0.72, "rgba(4, 19, 30, 0)");
+    vignette.addColorStop(1, level.environment === "mountain"
+      ? "rgba(12, 26, 42, .18)"
+      : "rgba(12, 32, 42, .1)");
+    context.fillStyle = vignette;
+    context.fillRect(0, 0, width, height);
     drawRescueNotification();
   }
 
@@ -1403,6 +1419,12 @@
       sky.addColorStop(1, "#f5e2bd");
     }
     context.fillStyle = sky;
+    context.fillRect(0, 0, width, height);
+
+    const atmospherePulse = 0.018 + Math.sin(ambientTime * 0.18) * 0.006;
+    context.fillStyle = level.environment === "mountain"
+      ? `rgba(173, 205, 224, ${atmospherePulse})`
+      : `rgba(255, 234, 186, ${atmospherePulse})`;
     context.fillRect(0, 0, width, height);
 
     const sunX = width * 0.79;
@@ -1696,6 +1718,31 @@
     context.restore();
   }
 
+  function drawHelicopterShadow() {
+    if (player.flightMode === "landed") return;
+    const skidY = player.y + HELICOPTER_SKID_OFFSET;
+    const altitude = Math.max(0, groundY() - skidY);
+    const heightFactor = clamp(altitude / 220, 0, 1);
+    const shadowWidth = 44 - heightFactor * 20;
+    const shadowHeight = 7 - heightFactor * 3.2;
+    const offsetX = clamp(player.vx / 230, -1, 1) * altitude * 0.045;
+    const opacity = 0.28 - heightFactor * 0.17;
+    context.save();
+    context.fillStyle = `rgba(12, 30, 38, ${Math.max(0.08, opacity)})`;
+    context.beginPath();
+    context.ellipse(
+      player.x + offsetX,
+      groundY() + 2,
+      shadowWidth,
+      shadowHeight,
+      player.tilt * 0.35,
+      0,
+      Math.PI * 2
+    );
+    context.fill();
+    context.restore();
+  }
+
   function drawRockObstacles() {
     const heightScale = clamp(height / 500, 0.8, 1.15);
     level.obstacles.forEach((obstacle, index) => {
@@ -1890,6 +1937,10 @@
       context.lineTo(particle.x, particle.y + radius * 2);
       context.lineTo(particle.x - radius * 0.6, particle.y);
       context.closePath();
+      context.fill();
+      context.fillStyle = "rgba(255, 247, 205, .32)";
+      context.beginPath();
+      context.arc(particle.x - radius * 0.35, particle.y - radius * 0.45, radius * 0.28, 0, Math.PI * 2);
       context.fill();
     });
     context.globalAlpha = 1;
@@ -2216,6 +2267,7 @@
     }
     context.rotate(player.tilt);
 
+    drawSearchlight();
     drawRotorWind();
 
     drawExhaust();
@@ -2313,6 +2365,19 @@
     context.quadraticCurveTo(-13, -14, 0, -13);
     context.stroke();
 
+    const reflection = context.createLinearGradient(-28, -10, 31, 9);
+    reflection.addColorStop(0, "rgba(255,255,255,0)");
+    reflection.addColorStop(0.48, "rgba(255,248,210,.26)");
+    reflection.addColorStop(0.62, "rgba(255,255,255,.08)");
+    reflection.addColorStop(1, "rgba(255,255,255,0)");
+    context.fillStyle = reflection;
+    context.beginPath();
+    context.moveTo(-24, -8);
+    context.quadraticCurveTo(4, -12, 27, -4);
+    context.quadraticCurveTo(15, 1, -18, 2);
+    context.closePath();
+    context.fill();
+
     drawPilotAndWindows();
     drawRescueMarking();
 
@@ -2327,6 +2392,43 @@
 
     drawTailRotor();
     drawMainRotor();
+    context.restore();
+  }
+
+  function drawSearchlight() {
+    const previewFlight = ["menu", "instructions", "level-select", "level-intro"].includes(gameState);
+    if (!previewFlight && gameState !== "playing") return;
+    if (player.flightMode === "landed") return;
+
+    const altitude = Math.max(0, groundY() - (player.y + HELICOPTER_SKID_OFFSET));
+    if (altitude > 340) return;
+    const beamLength = clamp(altitude + 92, 110, 270);
+    const direction = clamp(player.vx / 230, -1, 1);
+    const sourceX = 34;
+    const sourceY = 7;
+    const targetX = sourceX + direction * 28;
+    const spread = 24 + beamLength * 0.11;
+    const beam = context.createLinearGradient(sourceX, sourceY, targetX, sourceY + beamLength);
+    beam.addColorStop(0, "rgba(255, 244, 186, .32)");
+    beam.addColorStop(0.48, "rgba(255, 238, 170, .16)");
+    beam.addColorStop(1, "rgba(255, 244, 186, 0)");
+    context.save();
+    context.fillStyle = beam;
+    context.beginPath();
+    context.moveTo(sourceX - 5, sourceY);
+    context.lineTo(sourceX + 5, sourceY);
+    context.lineTo(targetX + spread, sourceY + beamLength);
+    context.quadraticCurveTo(targetX, sourceY + beamLength + 8, targetX - spread, sourceY + beamLength);
+    context.closePath();
+    context.fill();
+
+    context.fillStyle = "rgba(255, 249, 205, .9)";
+    context.strokeStyle = "rgba(255, 255, 220, .72)";
+    context.lineWidth = 1;
+    context.beginPath();
+    context.arc(sourceX, sourceY - 1, 3.4, 0, Math.PI * 2);
+    context.fill();
+    context.stroke();
     context.restore();
   }
 
