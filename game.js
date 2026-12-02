@@ -157,6 +157,9 @@
   let previousTime = 0;
   let elapsedTime = 0;
   let ambientTime = 0;
+  let rotorSpinAngle = 0;
+  let tailSpinAngle = 0;
+  let rotorSpeed = 36;
   let currentLevel = 1;
   let level = LEVELS[currentLevel];
   let survivors = createSurvivors();
@@ -800,10 +803,28 @@
     rescueNotification = { text, tone, time: duration };
   }
 
+  function updateRotorAnimation(delta) {
+    const previewFlight = ["menu", "instructions", "level-select", "level-intro"].includes(gameState);
+    let targetSpeed = previewFlight ? 28 : 36;
+    if (gameState === "won" || gameState === "lost") targetSpeed = 8;
+    if (gameState === "playing") {
+      if (player.flightMode === "takeoff") targetSpeed = 58;
+      else if (player.flightMode === "landing") targetSpeed = 24;
+      else if (player.flightMode === "landed") targetSpeed = 8;
+      else targetSpeed = 42;
+    }
+    rotorSpeed += (targetSpeed - rotorSpeed) * Math.min(delta * 4.5, 1);
+    rotorSpinAngle += rotorSpeed * delta;
+    tailSpinAngle = rotorSpinAngle * 1.72;
+  }
+
   function animationLoop(timestamp) {
     const delta = previousTime ? Math.min((timestamp - previousTime) / 1000, 0.035) : 0;
     previousTime = timestamp;
-    if (gameState !== "paused") ambientTime += delta;
+    if (gameState !== "paused") {
+      ambientTime += delta;
+      updateRotorAnimation(delta);
+    }
     if (gameState === "playing") {
       elapsedTime += delta;
       update(delta);
@@ -1430,9 +1451,10 @@
       context.lineWidth = 1;
       for (let x = 25; x < level.worldWidth; x += 71) {
         const offset = Math.sin(x * 0.034) * 7;
+        const windSway = Math.sin(ambientTime * 2.4 + x * 0.02) * 2.2;
         context.beginPath();
         context.moveTo(x, groundY() + 12 + offset);
-        context.lineTo(x + 14, groundY() + 19 + offset);
+        context.lineTo(x + 14 + windSway, groundY() + 19 + offset);
         context.lineTo(x + 26, groundY() + 13 + offset);
         context.stroke();
       }
@@ -1440,7 +1462,8 @@
       context.fillStyle = "rgba(222, 232, 161, .52)";
       for (let x = 14; x < level.worldWidth; x += 29) {
         const y = groundY() + 13 + (Math.sin(x * 12.4) + 1) * 7;
-        context.fillRect(x, y, 2 + (x % 3), 2);
+        const sway = Math.sin(ambientTime * 2.8 + x * 0.035) * 2.3;
+        context.fillRect(x + sway, y, 2 + (x % 3), 2);
       }
     }
 
@@ -2038,6 +2061,8 @@
     }
     context.rotate(player.tilt);
 
+    drawRotorWind();
+
     drawExhaust();
 
     context.fillStyle = "rgba(25, 45, 54, .24)";
@@ -2147,6 +2172,50 @@
 
     drawTailRotor();
     drawMainRotor();
+    context.restore();
+  }
+
+  function drawRotorWind() {
+    const previewFlight = ["menu", "instructions", "level-select", "level-intro"].includes(gameState);
+    const active = previewFlight || (gameState === "playing" && player.flightMode !== "landed");
+    if (!active) return;
+
+    const skidY = player.y + HELICOPTER_SKID_OFFSET;
+    const distanceToGround = Math.max(0, groundY() - skidY);
+    let intensity = clamp(1 - distanceToGround / 185, 0, 1);
+    if (player.flightMode === "takeoff" || player.flightMode === "landing") intensity = Math.max(intensity, 0.72);
+    if (intensity <= 0) return;
+    const visualTimeInRotorWind = gameState === "playing" ? elapsedTime : ambientTime;
+
+    context.save();
+    context.lineWidth = 1;
+    for (let index = 0; index < 5; index += 1) {
+      const phase = (visualTimeInRotorWind * 1.8 + index * 0.21) % 1;
+      const widthAtLayer = 18 + index * 12 + phase * 18;
+      const y = 25 + index * 11 + phase * 10;
+      const alpha = intensity * (0.16 - index * 0.018) * (1 - phase * 0.45);
+      context.strokeStyle = level.environment === "mountain"
+        ? `rgba(210, 225, 219, ${alpha})`
+        : `rgba(240, 236, 194, ${alpha})`;
+      context.beginPath();
+      context.ellipse(0, y, widthAtLayer, 4.5 + intensity * 2.5, 0, 0.12 * Math.PI, 0.88 * Math.PI);
+      context.stroke();
+    }
+
+    if (distanceToGround < 150) {
+      context.fillStyle = level.environment === "mountain"
+        ? `rgba(190, 205, 199, ${intensity * 0.12})`
+        : `rgba(224, 220, 166, ${intensity * 0.15})`;
+      for (let index = 0; index < 9; index += 1) {
+        const phase = (visualTimeInRotorWind * (1.1 + index * 0.025) + index * 0.137) % 1;
+        const side = index % 2 === 0 ? -1 : 1;
+        const x = side * (12 + phase * 48);
+        const y = 55 + Math.sin(phase * Math.PI) * 18;
+        context.beginPath();
+        context.ellipse(x, y, 2.5 + intensity * 3.5, 1.2 + intensity * 1.4, 0, 0, Math.PI * 2);
+        context.fill();
+      }
+    }
     context.restore();
   }
 
@@ -2337,7 +2406,7 @@
   function drawTailRotor() {
     context.save();
     context.translate(-59, -6);
-    context.rotate((gameState === "playing" ? elapsedTime : ambientTime) * 48);
+    context.rotate(tailSpinAngle);
     context.fillStyle = "rgba(255,255,255,.85)";
     context.strokeStyle = "#263b4a";
     context.lineWidth = 1;
@@ -2367,7 +2436,13 @@
     context.beginPath();
     context.ellipse(0, 0, 49, 5.5, 0, 0, Math.PI * 2);
     context.fill();
-    context.rotate((gameState === "playing" ? elapsedTime : ambientTime) * 36);
+    context.rotate(rotorSpinAngle);
+    context.globalAlpha = 0.18;
+    context.fillStyle = "#f7fbf7";
+    context.beginPath();
+    context.ellipse(0, 0, 50, 2.4, 0.04, 0, Math.PI * 2);
+    context.fill();
+    context.globalAlpha = 1;
     context.fillStyle = "#edf3ef";
     context.strokeStyle = "#354858";
     context.lineWidth = 1.2;
