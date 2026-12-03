@@ -665,8 +665,14 @@
   }
  
   function hideScreen() {
-    overlay.classList.add("is-hidden");
-  }
+      overlay.classList.add("is-hidden");
+
+      // Remove title screen cinematic effects
+      gameFrame.classList.remove("cinematic-frame");
+
+     // Resize canvas for gameplay
+      resizeCanvas();
+ }
  
   function updatePauseButton() {
     const canPause = gameState === "playing" || gameState === "paused";
